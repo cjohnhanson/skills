@@ -18,10 +18,6 @@ set -e
 
 LIBRARY=${SIGNOFF_LIBRARY:-.review-skills}
 
-# One legal skill name. A name this gate cannot match is a FAIL nobody
-# sees, so this pattern and the validator's must agree.
-NAME_CLASS='[a-z0-9][a-z0-9-]*'
-
 fail_out() {
   echo "signoff-gate: $1" >&2
 }
@@ -108,13 +104,13 @@ read_required() {
   done
 
   for name in $required; do
-    if ! printf '%s' "$present" | grep -qx "$name"; then
+    if ! printf '%s' "$present" | grep -qxF "$name"; then
       fail_out "$name is required and commit $sha holds no copy of it."
       return 1
     fi
   done
   for name in $present; do
-    if ! printf '%s\n' "$required" | grep -qx "$name"; then
+    if ! printf '%s\n' "$required" | grep -qxF "$name"; then
       fail_out "$LIBRARY holds $name and $LIBRARY/required does not name it."
       fail_out "  Require it, or remove the copy."
       return 1

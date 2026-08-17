@@ -108,7 +108,7 @@ check "a missing sign-off refuses, and names the skill" 1 "no PASS sign-off for 
 
 note "$(good_two)
 signoff[review-a11y] FAIL $SHA blocking: a defect was found here"
-check "a FAIL whose name holds a digit refuses" 1 "carries a FAIL" "$PUSH"
+check "a FAIL refuses whatever name it carries" 1 "carries a FAIL" "$PUSH"
 
 note "signoff[review-tests] PASS deadbee1111111111111111111111111111111111 read it and ran it
 signoff[review-docs] PASS $SHA swept the prose surfaces"
@@ -341,10 +341,27 @@ check "frontmatter with no name refuses" 1 "states no criteria" "$PUSH"
 skill_file review-docs
 commit_tree
 note "$(good_two)"
-git branch -f topic HEAD >/dev/null 2>&1
-check "a push of two refs names each one it enforced" 0 "enforced on $SHA: review-tests review-docs" \
-  "$PUSH
-refs/heads/topic $SHA refs/heads/topic $ZERO"
+MAIN_SHA=$SHA
+
+# A second branch at its own commit, requiring one check rather than
+# two. Two refs sharing one commit and one policy print identical
+# lines, so a report naming only the last ref would still match.
+git checkout -q -b topic
+printf 'review-tests\n' > .review-skills/required
+rm -rf .review-skills/review-docs
+git add -- .review-skills >/dev/null 2>&1
+git add -u -- .review-skills >/dev/null 2>&1
+git commit -q -m "topic requires one check"
+TOPIC_SHA=$(git rev-parse HEAD)
+git notes --ref=reviews add -m "signoff[review-tests] PASS $TOPIC_SHA read it and ran it" HEAD >/dev/null 2>&1
+git checkout -q main
+
+TWO="refs/heads/main $MAIN_SHA refs/heads/main $ZERO
+refs/heads/topic $TOPIC_SHA refs/heads/topic $ZERO"
+check "a push of two refs names the first ref's policy" 0 "enforced on $MAIN_SHA: review-tests review-docs" "$TWO"
+check "a push of two refs names the second ref's policy" 0 "enforced on $TOPIC_SHA: review-tests" "$TWO"
+SHA=$MAIN_SHA
+PUSH="refs/heads/main $SHA refs/heads/main $ZERO"
 
 # A FAIL refuses whatever it names, including a review nobody declared.
 
@@ -359,6 +376,18 @@ check "a FAIL naming a capitalised review refuses" 1 "carries a FAIL" "$PUSH"
 note "$(good_two)
 signoff[review-undeclared] FAIL $SHA blocking: a real defect"
 check "a FAIL on a review nobody requires still refuses" 1 "carries a FAIL" "$PUSH"
+
+# A body of only whitespace is no criteria.
+
+printf -- '---\nname: review-docs\ndescription: d\n---\n\n   \n\t\n' > .review-skills/review-docs/SKILL.md
+commit_tree
+note "$(good_two)"
+check "a body of only whitespace refuses" 1 "states no criteria" "$PUSH"
+
+skill_file review-docs
+commit_tree
+note "$(good_two)"
+check "a whole skill passes again" 0 "" "$PUSH"
 
 echo "signoff-gate: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

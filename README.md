@@ -42,10 +42,17 @@ criteria you want into `.review-skills/`. Then list what you require:
     git add -- .review-skills scripts
     git commit -m "require an independent test review"
 
-Call the gate from a pre-push hook:
+Install it as a pre-push hook. The executable bit is the step that is
+easy to miss: git ignores a hook without it and prints only a hint, so
+the push goes through unreviewed.
 
-    #!/bin/sh
-    exec sh scripts/signoff-gate.sh
+    printf '#!/bin/sh\nexec sh scripts/signoff-gate.sh\n' > .git/hooks/pre-push
+    chmod +x .git/hooks/pre-push
+
+Check it refuses before trusting it. Commit something, push, and read
+the refusal:
+
+    git push origin main
 
 The gate needs nothing but a POSIX shell and git.
 
