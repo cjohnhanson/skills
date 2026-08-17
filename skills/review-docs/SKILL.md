@@ -51,6 +51,12 @@ catalog of AI-writing patterns.
    help text, error messages, and code comments. Error messages and
    comments are prose that ships.
 
+   Commit titles, commit bodies, and pull-request text are prose too,
+   and they are the surface most often written from inside the work.
+   Judge them by criterion 8. A title reaches a reader who has none of
+   the author's context: a list of commits, a release note, a blame
+   view. "Fix the layers" names nothing there.
+
 3. **Judge documentation types and their purity.** Does the repository
    carry a tutorial, a how-to, a reference, and an explanation? Does
    each document stay in one type? A missing type is **minor** unless
@@ -94,6 +100,11 @@ catalog of AI-writing patterns.
    Check invented compounds, capitalized phrases, and any word used in
    a private sense. **Blocking** when the reader must know the term to
    follow an instruction, **minor** otherwise.
+
+   A definite article is the cheapest test. Read each "the X" and ask
+   whether X is a thing the repository names, or a thing the author
+   named this afternoon. Name it rather than pointing at it: write
+   "config layers" where the work called them "the layers".
 
 ## Worked examples
 
