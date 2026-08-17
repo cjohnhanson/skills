@@ -31,7 +31,10 @@ INSTALL
 awk '
   /^## Use these skills/ { inside = 1; next }
   /^#{2,3} / { inside = 0 }
-  inside && /^    [a-z]/ { sub(/^    /, ""); print }
+  # Every indented line, not only one starting with a lowercase letter.
+  # A narrower rule dropped a step from the comparison, so the README
+  # could document a command the test never saw.
+  inside && /^    [^ ]/ { sub(/^    /, ""); print }
 ' "$here/README.md" > "$work/documented"
 
 if ! diff -u "$work/expected" "$work/documented" > "$work/diff"; then

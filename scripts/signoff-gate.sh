@@ -126,9 +126,9 @@ read_required() {
 }
 
 # The policy comes from the commit, so it must never expand against the
-# working tree. The name rule below refuses a glob character, so this
-# is unreachable today and cheap to keep: a later rule that admits one
-# would otherwise match a directory that is merely present.
+# working tree. Without this, a policy line holding a glob expands
+# against whatever directories happen to sit beside the gate, and the
+# enforced set is then read from the tree rather than from the commit.
 set -f
 
 check_signoffs() {

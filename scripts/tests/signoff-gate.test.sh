@@ -85,9 +85,6 @@ check_absent() {
   fi
 }
 
-GOOD="signoff[review-tests] PASS $SHA mutation applied, walk_up went red
-signoff[review-docs] PASS $SHA swept every prose surface"
-
 # A two-check note for the commit as it stands now.
 good_two() {
   printf 'signoff[review-tests] PASS %s mutation applied, walk_up went red\nsignoff[review-docs] PASS %s swept every prose surface\n' "$SHA" "$SHA"
@@ -432,6 +429,20 @@ skill_file review-docs
 commit_tree
 note "$(good_two)"
 check "a whole skill passes after the parser cases" 0 "" "$PUSH"
+
+# A policy line holding a glob must not expand against the tree. The
+# directories below are what it would match.
+mkdir -p review-tests review-docs
+printf 'review-tests\nreview-docs\nreview-*\n' > .review-skills/required
+commit_tree
+note "$(good_two)"
+check "a glob does not expand against the working tree" 1 "not a legal review name" "$PUSH"
+rm -rf review-tests review-docs
+
+printf 'review-tests\nreview-docs\n' > .review-skills/required
+commit_tree
+note "$(good_two)"
+check "the policy is legal after the glob case" 0 "" "$PUSH"
 
 echo "signoff-gate: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
