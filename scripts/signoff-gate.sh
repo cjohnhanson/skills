@@ -57,9 +57,15 @@ read_required() {
   # the class this gate greps is refused rather than trusted.
   for name in $required; do
     case "$name" in
-      *[!a-z0-9-]* | -* | *- | *--* )
+      review-*[!a-z0-9-]* | *--* | *- )
         fail_out "$LIBRARY/required names \"$name\", which is not a legal review name."
         fail_out "  Use lowercase letters and digits, with single hyphens between them."
+        return 1
+        ;;
+      review-?* ) ;;
+      * )
+        fail_out "$LIBRARY/required names \"$name\", which is not a review name."
+        fail_out "  A review name starts with review-, because the library holds review-* copies."
         return 1
         ;;
     esac
@@ -118,6 +124,12 @@ read_required() {
   done
   return 0
 }
+
+# The policy comes from the commit, so it must never expand against the
+# working tree. The name rule below refuses a glob character, so this
+# is unreachable today and cheap to keep: a later rule that admits one
+# would otherwise match a directory that is merely present.
+set -f
 
 check_signoffs() {
   note=$1

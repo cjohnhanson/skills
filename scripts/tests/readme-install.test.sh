@@ -13,7 +13,7 @@ trap 'rm -rf "$work"' EXIT
 # Take every indented command line from the install section.
 awk '
   /^## Use these skills/ { inside = 1; next }
-  /^## / { inside = 0 }
+  /^#{2,3} / { inside = 0 }
   inside && /^    [a-z]/ { sub(/^    /, ""); print }
 ' "$here/README.md" > "$work/install.sh"
 
@@ -21,6 +21,22 @@ if [ ! -s "$work/install.sh" ]; then
   echo "readme-install: no install commands found in README.md" >&2
   exit 1
 fi
+
+# The commands come out of a document, and this test runs them. A
+# document is not a trust boundary, so only these verbs run: an install
+# that needs another one is a change to this list, in a diff a reviewer
+# reads.
+while IFS= read -r line; do
+  case $line in
+    mkdir\ * | cp\ * | printf\ * | chmod\ * | git\ * ) ;;
+    "" ) ;;
+    * )
+      echo "readme-install: the install runs \"$line\", which is not an allowed step." >&2
+      echo "  Allowed: mkdir, cp, printf, chmod, git. Widen this list deliberately." >&2
+      exit 1
+      ;;
+  esac
+done < "$work/install.sh"
 for needed in 'chmod +x' '.git/hooks/pre-push' 'signoff-gate.sh' 'required'; do
   if ! grep -q -- "$needed" "$work/install.sh"; then
     echo "readme-install: the install never mentions $needed" >&2

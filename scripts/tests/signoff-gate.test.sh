@@ -316,10 +316,25 @@ commit_tree
 note "$(good_two)"
 check "a whole skill passes" 0 "enforced on $SHA: review-tests review-docs" "$PUSH"
 
-printf 'review-tests\nreview-docs\nreview.bad\n' > .review-skills/required
+printf 'review-tests\nreview-docs\nreview-b.ad\n' > .review-skills/required
 commit_tree
 note "$(good_two)"
-check "an illegal review name refuses" 1 "not a legal review name" "$PUSH"
+check "a review name holding an illegal character refuses" 1 "not a legal review name" "$PUSH"
+
+printf 'review-tests\nreview-docs\nreview-\n' > .review-skills/required
+commit_tree
+note "$(good_two)"
+check "a name ending in a hyphen refuses" 1 "not a legal review name" "$PUSH"
+
+printf 'review-tests\nreview-docs\nusability\n' > .review-skills/required
+commit_tree
+note "$(good_two)"
+check "a name without the review prefix refuses" 1 "not a review name" "$PUSH"
+
+printf 'review-tests\nreview-docs\nreview-*\n' > .review-skills/required
+commit_tree
+note "$(good_two)"
+check "a name holding a glob refuses" 1 "not a legal review name" "$PUSH"
 
 printf 'review-tests\nreview-docs\n' > .review-skills/required
 commit_tree
@@ -398,6 +413,25 @@ printf 'review-tests\nreview-docs\n' > .review-skills/required
 commit_tree
 note "$(good_two)"
 check "the policy is legal again" 0 "" "$PUSH"
+
+# The gate's own frontmatter parser, at the boundaries the validator's
+# regression covers. Two parsers read the same shape, and testing one
+# proved nothing about the other.
+
+printf -- '---\ndescription: d\n---\n\nname: review-docs\n\nbody\n' > .review-skills/review-docs/SKILL.md
+commit_tree
+note "$(good_two)"
+check "a name below the closing marker is not frontmatter" 1 "states no criteria" "$PUSH"
+
+printf -- '---\nname: review-docs\n---\n\ndescription: d\n\nbody\n' > .review-skills/review-docs/SKILL.md
+commit_tree
+note "$(good_two)"
+check "a description below the closing marker is not frontmatter" 1 "states no criteria" "$PUSH"
+
+skill_file review-docs
+commit_tree
+note "$(good_two)"
+check "a whole skill passes after the parser cases" 0 "" "$PUSH"
 
 echo "signoff-gate: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
