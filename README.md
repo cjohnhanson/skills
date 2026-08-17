@@ -1,0 +1,49 @@
+# skills
+
+Agent skills, published to the skills.sh ecosystem.
+
+Two directories hold two kinds of skill.
+
+`skills/` holds general-purpose skills. Five of them are review
+criteria, one for each independent check that a change must pass:
+tests, documentation, code, dependencies, and usability. The sixth,
+`signoff-driver`, states how to run those reviews and how to record
+the result.
+
+`ecosystem/` holds skills for the tools in this author's ecosystem:
+tisket, zettel, almanac, gaff, missouri, and mdstore.
+
+## The review standard
+
+A change merges when every required check passes, and each check runs
+in its own agent with no context from the agent that wrote the change.
+The reviewer emits one line:
+
+    signoff[<skill-name>] PASS <tip-sha> <evidence in one sentence>
+
+A repository records those lines in a git note on the pushed tip. Its
+merge gate refuses a push whose note is short a line, carries a FAIL,
+names another commit, or holds no evidence.
+
+`skills/signoff-driver/SKILL.md` states the whole procedure.
+
+## Use these skills
+
+Vendor them with almanac, which pins each skill to a commit and a hash:
+
+    almanac init --library .review-skills
+    almanac add git:https://github.com/cjohnhanson/skills --path skills/review-tests --accept
+
+Then name the required checks in the repository's `.gaff/gaff.yml`:
+
+    reviews:
+      - review-tests
+
+`almanac sync --check` reports a vendored skill that drifted from its
+pin.
+
+## This repository holds itself to the standard
+
+The commit gate validates every skill against the spec. The merge gate
+runs the same sign-off check that a consuming repository runs. A change
+to a criterion is reviewed by the criteria it changes.

@@ -1,0 +1,38 @@
+# Repository gaff config. This repository holds the review standard, so
+# it holds itself to it. The commit gate validates the skills against
+# the spec. The merge gate adds the sign-off check that every consuming
+# repository runs. Installed by `gaff init --git`.
+git:
+  - name: commit-gate
+    on:
+      - pre-commit
+    command:
+      - sh
+      - scripts/commit-gate.sh
+  - name: merge-gate
+    on:
+      - pre-push
+    command:
+      - sh
+      - scripts/merge-gate.sh
+
+# The required reviews. The merge gate reads this list and cross-checks
+# it against the vendored library, so a commit cannot drop a check with
+# one edit.
+reviews:
+  - review-tests
+  - review-docs
+  - review-code
+  - review-deps
+  - review-usability
+
+# The CI gate: the same declarations, run by gaff ci on every push.
+github:
+  - name: gate
+    on:
+      - push
+    steps:
+      - name: fetch review notes
+        command: [sh, -c, "git fetch origin +refs/notes/reviews:refs/notes/reviews || true"]
+      - name: gaff
+        uses: cjohnhanson/gaff@main
