@@ -93,7 +93,7 @@ good_two() {
   printf 'signoff[review-tests] PASS %s mutation applied, walk_up went red\nsignoff[review-docs] PASS %s swept every prose surface\n' "$SHA" "$SHA"
 }
 
-note "$GOOD"
+note "$(good_two)"
 check "a complete note passes" 0 "signoff-gate: ok" "$PUSH"
 check "a branch deletion is exempt" 0 "" "refs/heads/gone $ZERO refs/heads/gone $SHA"
 check "a notes push is exempt" 0 "" "refs/notes/reviews $SHA refs/notes/reviews $ZERO"
@@ -106,7 +106,7 @@ check "no note at all refuses" 1 "no PASS sign-off for review-tests" "$PUSH"
 note "signoff[review-tests] PASS $SHA read it and ran it"
 check "a missing sign-off refuses, and names the skill" 1 "no PASS sign-off for review-docs" "$PUSH"
 
-note "$GOOD
+note "$(good_two)
 signoff[review-a11y] FAIL $SHA blocking: a defect was found here"
 check "a FAIL whose name holds a digit refuses" 1 "carries a FAIL" "$PUSH"
 
@@ -123,7 +123,7 @@ note "signoff[review-tests] PASS $(printf '%s' "$SHA" | cut -c1-4) read it and r
 signoff[review-docs] PASS $SHA swept the prose surfaces"
 check "a sha too short to identify a commit refuses" 1 "too short" "$PUSH"
 
-note "$GOOD
+note "$(good_two)
 signoff[review-tests] PASS $SHA again"
 check "two lines for one skill refuse" 1 "one review, one line" "$PUSH"
 
@@ -345,6 +345,20 @@ git branch -f topic HEAD >/dev/null 2>&1
 check "a push of two refs names each one it enforced" 0 "enforced on $SHA: review-tests review-docs" \
   "$PUSH
 refs/heads/topic $SHA refs/heads/topic $ZERO"
+
+# A FAIL refuses whatever it names, including a review nobody declared.
+
+note "$(good_two)
+signoff[review_security] FAIL $SHA blocking: a credential is committed"
+check "a FAIL naming an out-of-class review refuses" 1 "carries a FAIL" "$PUSH"
+
+note "$(good_two)
+signoff[Review-Security] FAIL $SHA blocking: a credential is committed"
+check "a FAIL naming a capitalised review refuses" 1 "carries a FAIL" "$PUSH"
+
+note "$(good_two)
+signoff[review-undeclared] FAIL $SHA blocking: a real defect"
+check "a FAIL on a review nobody requires still refuses" 1 "carries a FAIL" "$PUSH"
 
 echo "signoff-gate: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

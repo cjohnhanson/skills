@@ -129,11 +129,13 @@ check_signoffs() {
 
   read_required "$sha" || return 1
 
-  # A FAIL anywhere refuses. A note carrying a FAIL and a later PASS for
-  # one skill is the normal shape of a half-finished review.
-  if printf '%s\n' "$note" | grep -q "^signoff\[$NAME_CLASS\] FAIL"; then
+  # A FAIL anywhere refuses, whatever the name between the brackets. A
+  # pattern matching only legal names let a FAIL on any other name
+  # through, and a reviewer who wrote a FAIL meant it. That holds for a
+  # review the policy does not require: the finding is still real.
+  if printf '%s\n' "$note" | grep -q "^signoff\[[^]]*\] FAIL"; then
     fail_out "the note carries a FAIL sign-off."
-    printf '%s\n' "$note" | grep "^signoff\[$NAME_CLASS\] FAIL" >&2
+    printf '%s\n' "$note" | grep "^signoff\[[^]]*\] FAIL" >&2
     return 1
   fi
 
