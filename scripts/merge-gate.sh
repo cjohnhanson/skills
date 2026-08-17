@@ -16,7 +16,7 @@ echo "merge-gate: tests"
 sh scripts/tests/validate-skills.test.sh >/dev/null
 sh scripts/tests/signoff-gate.test.sh >/dev/null
 sh scripts/tests/readme-install.test.sh >/dev/null
-sh scripts/tests/readme-guard.test.sh >/dev/null
+sh scripts/tests/readme-drift.test.sh >/dev/null
 
 # This repository is the source of the criteria, so it holds no copies.
 # Its library is the live directory, and its policy sits beside it.

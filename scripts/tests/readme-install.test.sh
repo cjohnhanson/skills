@@ -1,63 +1,46 @@
 #!/bin/sh
-# The documented install, run as written.
+# The documented install must match the install this test runs, and
+# that install must produce a hook git honors.
 #
-# The commands come out of README.md rather than out of this file, so a
-# step dropped from the documentation turns this test red. An install
-# that omits the executable bit is the case this exists for: git then
-# ignores the hook, prints a hint, and the push goes through unreviewed.
+# The install script below is the trusted copy. The test compares the
+# README's install block against it and refuses any difference, then
+# runs this copy. Nothing extracted from a document is ever executed:
+# an earlier version ran the README's lines through a shell and needed
+# an allowlist to bound them, the allowlist bounded a line's first word
+# only, and the suite written to defend the allowlist could not tell a
+# working guard from a missing one. Comparing text removes the hazard
+# rather than guarding it.
 set -e
 here=$(cd "$(dirname "$0")/../.." && pwd)
-readme=${README_UNDER_TEST:-$here/README.md}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Take every indented command line from the install section.
+# The install, verbatim as README.md must document it.
+cat > "$work/expected" <<'INSTALL'
+mkdir -p .review-skills scripts
+cp -r /path/to/skills/skills/review-tests .review-skills/
+cp /path/to/skills/scripts/signoff-gate.sh scripts/
+printf 'review-tests\n' > .review-skills/required
+git add -- .review-skills scripts
+git commit -m "require an independent test review"
+printf '#!/bin/sh\nexec sh scripts/signoff-gate.sh\n' > .git/hooks/pre-push
+chmod +x .git/hooks/pre-push
+git push origin main
+INSTALL
+
 awk '
   /^## Use these skills/ { inside = 1; next }
   /^#{2,3} / { inside = 0 }
   inside && /^    [a-z]/ { sub(/^    /, ""); print }
-' "$readme" > "$work/install.sh"
+' "$here/README.md" > "$work/documented"
 
-if [ ! -s "$work/install.sh" ]; then
-  echo "readme-install: no install commands found in $readme" >&2
+if ! diff -u "$work/expected" "$work/documented" > "$work/diff"; then
+  echo "readme-install: README.md documents a different install." >&2
+  echo "  Left is what this test runs, right is what the README says." >&2
+  cat "$work/diff" >&2
+  echo "  Change both together, so the documentation and the test cannot drift." >&2
   exit 1
 fi
-
-# The commands come out of a document, and this test runs them. A
-# document is not a trust boundary, so only these verbs run: an install
-# that needs another one is a change to this list, in a diff a reviewer
-# reads.
-while IFS= read -r line; do
-  [ -z "$line" ] && continue
-
-  # Composition first. A first-word check alone passes `printf x; rm -rf /`,
-  # because the line opens with an allowed verb. These characters chain,
-  # substitute, or pipe, and none is needed by an install step. A single
-  # `>` is allowed: the documented hook install writes a file.
-  case $line in
-    *';'* | *'&'* | *'|'* | *'`'* | *'$('* | *'<'* | *'>>'* | *$'\n'* )
-      echo "readme-install: the install line composes commands:" >&2
-      echo "  $line" >&2
-      echo "  A step runs one command. Chaining, substitution and piping are refused." >&2
-      exit 1
-      ;;
-  esac
-
-  case $line in
-    mkdir\ * | cp\ * | printf\ * | chmod\ * | git\ * ) ;;
-    * )
-      echo "readme-install: the install runs \"$line\", which is not an allowed step." >&2
-      echo "  Allowed: mkdir, cp, printf, chmod, git. Widen this list deliberately." >&2
-      exit 1
-      ;;
-  esac
-done < "$work/install.sh"
-for needed in 'chmod +x' '.git/hooks/pre-push' 'signoff-gate.sh' 'required'; do
-  if ! grep -q -- "$needed" "$work/install.sh"; then
-    echo "readme-install: the install never mentions $needed" >&2
-    exit 1
-  fi
-done
 
 cd "$work"
 git init -q -b main repo
@@ -70,11 +53,11 @@ echo work > app.txt
 git add -- app.txt
 git commit -q -m "a change to review"
 
-# The README writes /path/to/skills; this checkout is that path.
-# The last documented step is a push, shown so a reader watches the
-# gate refuse. Run the install, then take that step as the assertion.
-sed "s#/path/to/skills#$here#g" ../install.sh | grep -v '^git push' > run.sh
-sh run.sh >/dev/null 2>&1
+# Run the trusted copy, with this checkout as the source path. The
+# final documented step is a push, shown so a reader watches the gate
+# refuse; it is the assertion below rather than part of the install.
+sed "s#/path/to/skills#$here#g" ../expected | grep -v '^git push' > run.sh
+sh run.sh >/dev/null
 
 [ -x .git/hooks/pre-push ] || { echo "readme-install: the hook is not executable" >&2; exit 1; }
 
