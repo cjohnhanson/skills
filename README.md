@@ -42,6 +42,11 @@ Then name the required checks in the repository's `.gaff/gaff.yml`:
     reviews:
       - review-tests
 
+Copy `scripts/signoff-gate.sh` into the repository and call it from a
+pre-push hook. It reads the required list, checks the record, and
+refuses a push that is short one. It is the only file a consuming
+repository copies.
+
 `almanac sync --check` reports a vendored skill that drifted from its
 pin.
 
