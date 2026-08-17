@@ -16,9 +16,8 @@ git:
       - sh
       - scripts/merge-gate.sh
 
-# The required reviews. The merge gate reads this list and cross-checks
-# it against the vendored library, so a commit cannot drop a check with
-# one edit.
+# The required reviews, for a session that reads this config. The gate
+# itself reads .review-skills/required and does not read this list.
 reviews:
   - review-tests
   - review-docs

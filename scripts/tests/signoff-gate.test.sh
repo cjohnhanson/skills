@@ -1,74 +1,121 @@
 #!/bin/sh
-# The gate's own tests. Each guard is checked against the case it
-# refuses, and each refusal is checked by its message, so a guard that
-# a later branch shadows cannot pass unnoticed.
+# The gate's tests. Each runs the gate as a program, with a real git
+# repository and real notes, so the ref loop and its exemptions are
+# covered as well as the checks. A test seam would let the gate be
+# skipped, so there is none.
 set -e
 here=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
-mkdir -p lib/review-tests lib/review-docs
+git init -q -b main .
+git config user.email t@e
+git config user.name t
+mkdir -p .review-skills/review-tests .review-skills/review-docs scripts
+cp "$here/scripts/signoff-gate.sh" scripts/
+printf 'review-tests\nreview-docs\n' > .review-skills/required
+echo hello > f.txt
+git add -- f.txt .review-skills scripts
+git commit -q -m one
+SHA=$(git rev-parse HEAD)
+ZERO=0000000000000000000000000000000000000000
 
-SIGNOFF_GATE_LIB=1
-export SIGNOFF_GATE_LIB
-. "$here/scripts/signoff-gate.sh"
-
-SHA=4f1c2ab7c0de1234567890abcdef1234567890ab
 pass=0
 fail=0
+
+note() {
+  git notes --ref=reviews remove HEAD >/dev/null 2>&1 || true
+  [ -n "$1" ] && git notes --ref=reviews add -m "$1" HEAD >/dev/null 2>&1 || true
+}
+
+# Run the gate exactly as git runs it: as a program, on stdin.
+gate() {
+  printf '%s\n' "$1" | sh scripts/signoff-gate.sh 2>&1
+}
 
 check() {
   name=$1
   want=$2
   needle=$3
-  note=$4
-  out=$(check_signoffs "$note" "$SHA" lib 2>&1) && got=0 || got=1
+  refs=$4
+  out=$(gate "$refs") && got=0 || got=1
   if [ "$got" != "$want" ]; then
     fail=$((fail + 1))
     echo "  FAIL $name (exit $got, wanted $want): $out" >&2
-    return 0
-  fi
-  if [ -n "$needle" ] && ! printf '%s' "$out" | grep -q "$needle"; then
+  elif [ -n "$needle" ] && ! printf '%s' "$out" | grep -q "$needle"; then
     fail=$((fail + 1))
     echo "  FAIL $name (the message does not name the cause): $out" >&2
-    return 0
+  else
+    pass=$((pass + 1))
+    echo "  ok   $name"
   fi
-  pass=$((pass + 1))
-  echo "  ok   $name"
 }
 
+PUSH="refs/heads/main $SHA refs/heads/main $ZERO"
 GOOD="signoff[review-tests] PASS $SHA mutation applied, walk_up went red
 signoff[review-docs] PASS $SHA swept every prose surface"
 
-check "a complete note passes" 0 "" "$GOOD"
-check "a missing sign-off refuses, and names the skill" 1 "no PASS sign-off for review-docs" \
-  "signoff[review-tests] PASS $SHA fine"
-check "a FAIL line refuses beside a full set" 1 "carries a FAIL" "$GOOD
-signoff[review-code] FAIL $SHA blocking: a defect"
-check "a FAIL whose skill name holds a digit refuses" 1 "carries a FAIL" "$GOOD
-signoff[review-a11y] FAIL $SHA blocking: a defect"
-check "a sign-off naming another commit refuses" 1 "the pushed tip is" \
-  "signoff[review-tests] PASS deadbee1111111111111111111111111111111111 x
-signoff[review-docs] PASS $SHA y"
-check "a short sha naming this commit passes" 0 "" \
-  "signoff[review-tests] PASS 4f1c2ab x
-signoff[review-docs] PASS 4f1c2ab y"
-check "a sha too short to identify a commit refuses" 1 "too short" \
-  "signoff[review-tests] PASS 4f1c x
-signoff[review-docs] PASS 4f1c y"
-check "two lines for one skill refuse" 1 "one review, one line" "$GOOD
-signoff[review-tests] PASS $SHA again"
-check "a sign-off with no evidence refuses" 1 "carries no evidence" \
-  "signoff[review-tests] PASS $SHA
-signoff[review-docs] PASS $SHA y"
-check "prose quoting the contract does not pass" 1 "no PASS sign-off for review-tests" \
-  "the skill says to write signoff[review-tests] PASS $SHA evidence
-signoff[review-docs] PASS $SHA y"
+note "$GOOD"
+check "a complete note passes" 0 "signoff-gate: ok" "$PUSH"
+check "a branch deletion is exempt" 0 "" "refs/heads/gone $ZERO refs/heads/gone $SHA"
+check "a notes push is exempt" 0 "" "refs/notes/reviews $SHA refs/notes/reviews $ZERO"
+check "an unsigned second ref still refuses" 1 "no PASS sign-off" "$PUSH
+refs/heads/other 1111111111111111111111111111111111111111 refs/heads/other $ZERO"
 
-mkdir -p lib/review-a11y
-check "a skill whose name holds a digit is required too" 1 "no PASS sign-off for review-a11y" "$GOOD"
-rm -rf lib/review-a11y lib/review-docs lib/review-tests
-check "an empty library refuses rather than checking nothing" 1 "checks nothing" "$GOOD"
+note ""
+check "no note at all refuses" 1 "no PASS sign-off for review-tests" "$PUSH"
+
+note "signoff[review-tests] PASS $SHA fine"
+check "a missing sign-off refuses, and names the skill" 1 "no PASS sign-off for review-docs" "$PUSH"
+
+note "$GOOD
+signoff[review-a11y] FAIL $SHA blocking: a defect"
+check "a FAIL whose name holds a digit refuses" 1 "carries a FAIL" "$PUSH"
+
+note "signoff[review-tests] PASS deadbee1111111111111111111111111111111111 x
+signoff[review-docs] PASS $SHA y"
+check "a sign-off naming another commit refuses" 1 "the pushed tip is" "$PUSH"
+
+SHORT=$(printf '%s' "$SHA" | cut -c1-7)
+note "signoff[review-tests] PASS $SHORT x
+signoff[review-docs] PASS $SHORT y"
+check "a short sha naming this commit passes" 0 "" "$PUSH"
+
+note "signoff[review-tests] PASS $(printf '%s' "$SHA" | cut -c1-4) x
+signoff[review-docs] PASS $SHA y"
+check "a sha too short to identify a commit refuses" 1 "too short" "$PUSH"
+
+note "$GOOD
+signoff[review-tests] PASS $SHA again"
+check "two lines for one skill refuse" 1 "one review, one line" "$PUSH"
+
+note "signoff[review-tests] PASS $SHA   
+signoff[review-docs] PASS $SHA y"
+check "evidence of only whitespace refuses" 1 "carries no evidence" "$PUSH"
+
+note "the skill says to write signoff[review-tests] PASS $SHA evidence
+signoff[review-docs] PASS $SHA y"
+check "prose quoting the contract does not pass" 1 "no PASS sign-off for review-tests" "$PUSH"
+
+note "$GOOD"
+rm -rf .review-skills/review-docs
+check "a required check with no copy refuses" 1 "holds no copy" "$PUSH"
+mkdir -p .review-skills/review-docs
+
+mkdir -p .review-skills/review-extra
+check "a copy nothing requires refuses" 1 "does not name it" "$PUSH"
+rm -rf .review-skills/review-extra
+
+printf 'review-tests\n' > .review-skills/required
+rm -rf .review-skills/review-docs
+check "dropping a check needs both edits, and is then honest" 0 "" "$PUSH"
+mkdir -p .review-skills/review-docs
+printf 'review-tests\nreview-docs\n' > .review-skills/required
+
+: > .review-skills/required
+check "an empty required file refuses" 1 "names no review" "$PUSH"
+rm -f .review-skills/required
+check "a missing required file refuses" 1 "there is no" "$PUSH"
 
 echo "signoff-gate: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

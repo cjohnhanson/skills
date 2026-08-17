@@ -10,31 +10,65 @@
 # This script checks a claim. It cannot verify that a review happened.
 # What it changes is what a reviewer acting in good faith does before
 # writing the note.
+#
+# It reads only git and a POSIX shell. It has no test seam: its tests
+# run it as a program, because a seam that skips the checks is a way to
+# turn the gate off.
 set -e
 
-# One legal skill name. The validator and this gate must agree, or a
-# name this gate cannot match becomes a FAIL nobody sees.
+LIBRARY=${SIGNOFF_LIBRARY:-.review-skills}
+
+# One legal skill name. A name this gate cannot match is a FAIL nobody
+# sees, so this pattern and the validator's must agree.
 NAME_CLASS='[a-z0-9][a-z0-9-]*'
+
+fail_out() {
+  echo "signoff-gate: $1" >&2
+}
+
+# The required set has two sources that must agree. The `required` file
+# names the policy. The library holds the criteria a reviewer reads.
+# Dropping a check needs an edit to both, and a reader sees both in the
+# diff.
+read_required() {
+  if [ ! -f "$LIBRARY/required" ]; then
+    fail_out "there is no $LIBRARY/required file."
+    fail_out "  List the reviews a change must pass, one name to a line."
+    return 1
+  fi
+  required=$(grep -v '^[[:space:]]*$' "$LIBRARY/required" 2>/dev/null | grep -v '^#' || true)
+  if [ -z "$required" ]; then
+    fail_out "$LIBRARY/required names no review, so this gate would check nothing."
+    return 1
+  fi
+  present=$(ls "$LIBRARY" 2>/dev/null | grep "^review-" || true)
+  # `required` is a file, not a skill, so a listing never names it.
+  for name in $required; do
+    if ! printf '%s\n' "$present" | grep -qx "$name"; then
+      fail_out "$name is required and $LIBRARY holds no copy of it."
+      return 1
+    fi
+  done
+  for name in $present; do
+    if ! printf '%s\n' "$required" | grep -qx "$name"; then
+      fail_out "$LIBRARY holds $name and $LIBRARY/required does not name it."
+      fail_out "  Require it, or remove the copy."
+      return 1
+    fi
+  done
+  return 0
+}
 
 check_signoffs() {
   note=$1
   sha=$2
-  library=$3
 
-  # The required set is what the repository carries. A directory named
-  # review-* in the library is a required check. Removing one is a
-  # deletion in the diff, which a reviewer reads.
-  required=$(ls "$library" 2>/dev/null | grep "^review-" || true)
-  if [ -z "$required" ]; then
-    echo "signoff-gate: no review skill in $library, so this gate checks nothing." >&2
-    echo "  Add the reviews a change must pass, or remove this hook." >&2
-    return 1
-  fi
+  read_required || return 1
 
-  # A FAIL anywhere refuses. A note carrying both a FAIL and a later
-  # PASS for one skill is the normal shape of a half-finished review.
+  # A FAIL anywhere refuses. A note carrying a FAIL and a later PASS for
+  # one skill is the normal shape of a half-finished review.
   if printf '%s\n' "$note" | grep -q "^signoff\[$NAME_CLASS\] FAIL"; then
-    echo "signoff-gate: the note carries a FAIL sign-off." >&2
+    fail_out "the note carries a FAIL sign-off."
     printf '%s\n' "$note" | grep "^signoff\[$NAME_CLASS\] FAIL" >&2
     return 1
   fi
@@ -42,59 +76,56 @@ check_signoffs() {
   for name in $required; do
     lines=$(printf '%s\n' "$note" | grep -c "^signoff\[$name\] PASS " || true)
     if [ "$lines" -eq 0 ]; then
-      echo "signoff-gate: no PASS sign-off for $name on $sha." >&2
+      fail_out "no PASS sign-off for $name on $sha."
       return 1
     fi
     if [ "$lines" -gt 1 ]; then
-      echo "signoff-gate: $name has $lines sign-off lines; one review, one line." >&2
+      fail_out "$name has $lines sign-off lines; one review, one line."
       return 1
     fi
     line=$(printf '%s\n' "$note" | grep "^signoff\[$name\] PASS ")
     got=$(printf '%s\n' "$line" | awk '{print $3}')
-    # The sha may be written short. It must name this commit.
     case "$sha" in
       "$got"*) ;;
       *)
-        echo "signoff-gate: the $name sign-off names $got, and the pushed tip is $sha." >&2
+        fail_out "the $name sign-off names $got, and the pushed tip is $sha."
         return 1
         ;;
     esac
     if [ ${#got} -lt 7 ]; then
-      echo "signoff-gate: the $name sign-off names $got, which is too short to identify a commit." >&2
+      fail_out "the $name sign-off names $got, too short to identify a commit."
       return 1
     fi
-    evidence=$(printf '%s\n' "$line" | cut -d' ' -f4-)
+    evidence=$(printf '%s\n' "$line" | cut -d' ' -f4- | tr -d '[:space:]')
     if [ -z "$evidence" ]; then
-      echo "signoff-gate: the $name sign-off carries no evidence." >&2
+      fail_out "the $name sign-off carries no evidence."
       return 1
     fi
   done
   return 0
 }
 
-# Sourcing this file with SIGNOFF_GATE_LIB set defines the function and
-# runs nothing, so a test can exercise each guard directly.
-[ -n "${SIGNOFF_GATE_LIB:-}" ] && return 0
-
 # git sends the ref list on stdin. The first reader spends the stream.
 gate_refs=$(cat)
 
 # Each pushed tip needs its sign-off. A branch deletion merges nothing,
-# so it is exempt. A push of the notes ref shares a review record, so
-# it is exempt too.
+# so it is exempt. A push of the notes ref shares a review record, so it
+# is exempt too.
 zero=0000000000000000000000000000000000000000
+refused=0
 printf '%s\n' "$gate_refs" | while read -r _local_ref local_sha remote_ref _remote_sha; do
   [ -z "$local_sha" ] && continue
   [ "$local_sha" = "$zero" ] && continue
   case "$remote_ref" in refs/notes/*) continue ;; esac
   commit_sha=$(git rev-parse --quiet --verify "$local_sha^{commit}" || echo "$local_sha")
   note=$(git notes --ref=reviews show "$commit_sha" 2>/dev/null || true)
-  if ! check_signoffs "$note" "$commit_sha" .review-skills; then
+  if ! check_signoffs "$note" "$commit_sha"; then
     echo "  Run the required reviews, then record them on $commit_sha:" >&2
     echo "    git notes --ref=reviews add -m 'signoff[<skill>] PASS $commit_sha <evidence>' $commit_sha" >&2
-    echo "  One line for each name that \`gaff reviews\` prints." >&2
+    echo "  One line for each name in $LIBRARY/required." >&2
     echo "  The signoff-driver skill states the whole procedure." >&2
     exit 1
   fi
-done
+done || refused=1
+[ "$refused" = 0 ] || exit 1
 echo "signoff-gate: ok"

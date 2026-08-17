@@ -32,21 +32,25 @@ names another commit, or holds no evidence.
 
 ## Use these skills
 
-Copy `skills/signoff-gate.sh` into a repository, and copy the review
-criteria you want into `.review-skills/`:
+Copy `scripts/signoff-gate.sh` into a repository, and copy the review
+criteria you want into `.review-skills/`. Then list what you require:
 
-    mkdir -p .review-skills
+    mkdir -p .review-skills scripts
     cp -r /path/to/skills/skills/review-tests .review-skills/
+    cp /path/to/skills/scripts/signoff-gate.sh scripts/
+    printf 'review-tests\n' > .review-skills/required
 
 Call the gate from a pre-push hook:
 
     #!/bin/sh
     exec sh scripts/signoff-gate.sh
 
-The gate needs nothing but a POSIX shell and git. A directory named
-`review-*` in `.review-skills/` is a required check, so the required
-set is what the repository carries, and dropping a check is a deletion
-a reviewer reads in the diff.
+The gate needs nothing but a POSIX shell and git.
+
+`.review-skills/required` names the checks, one to a line, and
+`.review-skills/` holds their criteria. The gate refuses when the two
+disagree, so dropping a check takes two edits and a reviewer sees both
+in the diff.
 
 `skills/signoff-driver/SKILL.md` states how to run the reviews and how
 to write the note the gate reads.

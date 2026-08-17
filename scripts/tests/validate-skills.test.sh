@@ -76,5 +76,12 @@ mkdir -p skills/noname
 printf -- '---\ndescription: d\n---\n\nbody\n' > skills/noname/SKILL.md
 check "frontmatter with no name refuses" 1 "declares no name" ""
 
+mk wordy wordy "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix"
+check "a description past 25 words refuses" 1 "the description runs" ""
+
+mkdir -p skills/folded2
+printf -- '---\nname: folded2\ndescription: >\n  w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24\nlicense: MIT\n---\n\nbody\n' > skills/folded2/SKILL.md
+check "a folded description stops at the next key" 0 ""
+
 echo "validate-skills: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
