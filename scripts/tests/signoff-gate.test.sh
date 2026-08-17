@@ -272,5 +272,42 @@ note "signoff[review-tests] PASS  $SHA one two
 signoff[review-docs] PASS $SHA one two three"
 check "two spaces after PASS do not inflate the evidence" 1 "no evidence worth the name" "$PUSH"
 
+# A gutted criterion, an illegal name, and what the gate says it did.
+
+printf -- '---\n' > .review-skills/review-docs/SKILL.md
+commit_tree
+note "$(good_two)"
+check "a SKILL.md of only an opening marker refuses" 1 "states no criteria" "$PUSH"
+
+printf -- '---\nname: review-docs\ndescription: d\n---\n' > .review-skills/review-docs/SKILL.md
+commit_tree
+note "$(good_two)"
+check "frontmatter with no body refuses" 1 "states no criteria" "$PUSH"
+
+printf -- '---\nname: review-docs\ndescription: d\nbody with no closing marker\n' > .review-skills/review-docs/SKILL.md
+commit_tree
+note "$(good_two)"
+check "frontmatter never closed refuses" 1 "states no criteria" "$PUSH"
+
+printf -- '---\nname: review-docs\n---\n\nbody\n' > .review-skills/review-docs/SKILL.md
+commit_tree
+note "$(good_two)"
+check "frontmatter with no description refuses" 1 "states no criteria" "$PUSH"
+
+skill_file review-docs
+commit_tree
+note "$(good_two)"
+check "a whole skill passes" 0 "enforced: review-tests review-docs" "$PUSH"
+
+printf 'review-tests\nreview-docs\nreview.bad\n' > .review-skills/required
+commit_tree
+note "$(good_two)"
+check "an illegal review name refuses" 1 "not a legal review name" "$PUSH"
+
+printf 'review-tests\nreview-docs\n' > .review-skills/required
+commit_tree
+note "$(good_two)"
+check "the gate names what it enforced" 0 "enforced: review-tests review-docs" "$PUSH"
+
 echo "signoff-gate: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

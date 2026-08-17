@@ -37,32 +37,70 @@ fail_out() {
 # carry.
 read_required() {
   sha=$1
+
+  # Every git read is checked. A failed read that only loses its
+  # output looks exactly like an empty file, and an empty policy is
+  # the state this gate exists to refuse.
   if ! git cat-file -e "$sha:$LIBRARY/required" 2>/dev/null; then
     fail_out "commit $sha holds no $LIBRARY/required file."
     fail_out "  List the reviews a change must pass, one name to a line,"
     fail_out "  and commit it. This gate reads the commit, not the tree."
     return 1
   fi
-  required=$(git show "$sha:$LIBRARY/required" 2>/dev/null |
-    grep -v '^[[:space:]]*$' | grep -v '^#' || true)
+  if ! required_raw=$(git show "$sha:$LIBRARY/required" 2>/dev/null); then
+    fail_out "cannot read $LIBRARY/required from commit $sha."
+    return 1
+  fi
+  required=$(printf '%s\n' "$required_raw" | grep -v '^[[:space:]]*$' | grep -v '^#' || true)
   if [ -z "$required" ]; then
     fail_out "$LIBRARY/required names no review, so this gate would check nothing."
     return 1
   fi
 
-  # A copy is a directory holding a SKILL.md that opens with
-  # frontmatter. Existence is not enough: an empty file, or a file
-  # holding anything at all, would otherwise pass while a reviewer has
-  # no criteria to read.
+  # A name a gate cannot match is a FAIL nobody sees, so a name outside
+  # the class this gate greps is refused rather than trusted.
+  for name in $required; do
+    case "$name" in
+      *[!a-z0-9-]* | -* | *- )
+        fail_out "$LIBRARY/required names \"$name\", which is not a legal review name."
+        fail_out "  Use lowercase letters, digits, and single hyphens."
+        return 1
+        ;;
+    esac
+  done
+
+  if ! entries=$(git ls-tree --name-only "$sha:$LIBRARY" 2>/dev/null); then
+    fail_out "commit $sha holds no $LIBRARY directory."
+    return 1
+  fi
+
+  # A copy states criteria when its SKILL.md carries frontmatter with a
+  # name and a description, and a body under it. Comparing one line
+  # accepted a file holding nothing but the opening marker.
   present=""
-  for entry in $(git ls-tree --name-only "$sha:$LIBRARY" 2>/dev/null | grep "^review-" || true); do
+  for entry in $(printf '%s\n' "$entries" | grep "^review-" || true); do
     if ! git cat-file -e "$sha:$LIBRARY/$entry/SKILL.md" 2>/dev/null; then
       fail_out "$LIBRARY/$entry holds no SKILL.md, so no reviewer can read it."
       return 1
     fi
-    first=$(git show "$sha:$LIBRARY/$entry/SKILL.md" 2>/dev/null | head -1)
-    if [ "$first" != "---" ]; then
-      fail_out "$LIBRARY/$entry/SKILL.md states no criteria: it does not open with frontmatter."
+      # cat-file -e above proves the object exists, so this read fails
+    # only on a broken repository. It is checked anyway: a lost read
+    # would otherwise look like a skill stating nothing.
+  if ! skill=$(git show "$sha:$LIBRARY/$entry/SKILL.md" 2>/dev/null); then
+      fail_out "cannot read $LIBRARY/$entry/SKILL.md from commit $sha."
+      return 1
+    fi
+    if ! printf '%s\n' "$skill" | awk '
+      NR == 1 { if ($0 != "---") exit 1; next }
+      !closed && $0 == "---" { closed = 1; next }
+      !closed && /^name:/ { named = 1 }
+      !closed && /^description:/ { described = 1 }
+      closed && NF { body = 1 }
+      END { exit (closed && named && described && body) ? 0 : 1 }
+    '; then
+      fail_out "$LIBRARY/$entry/SKILL.md states no criteria."
+      fail_out "  A skill opens with frontmatter holding a name and a description,"
+      fail_out "  and carries instructions under it."
       return 1
     fi
     present="$present$entry
@@ -145,13 +183,19 @@ gate_refs=$(cat)
 # is exempt too.
 zero=0000000000000000000000000000000000000000
 refused=0
+
+# The loop runs in a subshell, so what it enforced comes back by file.
+enforced_file=$(mktemp)
+trap 'rm -f "$enforced_file"' EXIT
 printf '%s\n' "$gate_refs" | while read -r _local_ref local_sha remote_ref _remote_sha; do
   [ -z "$local_sha" ] && continue
   [ "$local_sha" = "$zero" ] && continue
   case "$remote_ref" in refs/notes/*) continue ;; esac
   commit_sha=$(git rev-parse --quiet --verify "$local_sha^{commit}" || echo "$local_sha")
   note=$(git notes --ref=reviews show "$commit_sha" 2>/dev/null || true)
-  if ! check_signoffs "$note" "$commit_sha"; then
+  if check_signoffs "$note" "$commit_sha"; then
+    printf '%s\n' "$required" > "$enforced_file"
+  else
     echo "  Run the required reviews, then record them on $commit_sha:" >&2
     echo "    git notes --ref=reviews add -m 'signoff[<skill>] PASS $commit_sha <evidence>' $commit_sha" >&2
     echo "  One line for each name in $LIBRARY/required." >&2
@@ -160,4 +204,11 @@ printf '%s\n' "$gate_refs" | while read -r _local_ref local_sha remote_ref _remo
   fi
 done || refused=1
 [ "$refused" = 0 ] || exit 1
-echo "signoff-gate: ok"
+# Name what was enforced. Two states otherwise print one word: every
+# required check was applied, and a shorter stale policy was applied.
+enforced=$(tr '\n' ' ' < "$enforced_file" | sed 's/ *$//')
+if [ -z "$enforced" ]; then
+  echo "signoff-gate: ok (nothing to check)"
+else
+  echo "signoff-gate: ok, enforced: $enforced"
+fi
