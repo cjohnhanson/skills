@@ -22,14 +22,15 @@ Run the tool before reading its source. Your wrong guesses are the
 findings, because a newcomer makes the same ones, and reading the
 source destroys your ability to make them.
 
-Then three named lenses. **Time to first success**: how long from
-first contact to one useful result. **Nielsen's heuristics**,
-particularly error recovery and consistency. **The product oracle**:
-does the tool agree with itself across its help, its errors, and its
-documentation?
+Then three named lenses. **Time to first success** counts the steps
+from first contact to one useful result. **Error recovery**, from
+Nielsen's heuristics, asks whether a user who takes a wrong turn is
+told how to get back. **The product oracle** asks whether the tool
+agrees with itself across its help, its errors, and its
+documentation.
 
-If `qa-cli` is installed, load it; its exploratory phases cover
-criteria 1, 4, and 6, and its severity rule wins there. If
+If `qa-cli` is installed, load it. Its phases cover criteria 1, 3, 4,
+and 6. Map its bands as `signoff-driver` states. If
 `agent-interaction-design` is installed, load it for criterion 3. If
 `api-design-eval` is installed, load it when the change touches a
 contract another program calls.
@@ -42,18 +43,22 @@ contract another program calls.
    **minor**.
 
 2. **Measure time to first success.** Count the steps from first
-   contact to one useful result, and name what each step required that
-   the help text did not supply. More than three such steps is
-   **blocking**: a tool nobody can start is not usable. After a command
-   runs, judge whether the tool says what it did and where it acted. A
-   tool acting silently is **blocking**, because a user cannot tell
-   success from a no-op.
+   contact to one useful result. Count separately the steps needing
+   something the help text did not supply. More than three of that
+   second kind is **blocking**. A tool nobody can start is not usable.
+
+   Then judge what the tool says when it acts. Silence on success is a
+   convention many tools follow, and it is right where the effect is
+   visible. Silence is **blocking** only where the effect is hidden. A
+   write to a path the user did not name, a partial success, and a
+   no-op that looks like a success are all hidden.
 
 3. **Grade the surface a program sees.** Is the output parseable
    without a heuristic? Does every refusal name its cause and its fix?
    Is the exit code meaningful and distinct? A program cannot ask a
-   follow-up question, so a refusal stating only the fault is
-   **blocking** where the fix is not obvious, and **minor** otherwise.
+   follow-up question. A refusal stating only the fault is **blocking**
+   where the message names no flag, file, or value to change. It is
+   **minor** where it names one.
    Two states that a caller cannot tell apart from output and exit code
    together are **blocking**.
 
@@ -62,14 +67,14 @@ contract another program calls.
    **Blocking** when two words for one concept appear in one workflow,
    **minor** when they sit in different documents.
 
-5. **Judge documentation as part of the tool.** If the documentation
-   explains a step the tool could have made unnecessary, say which
-   change to the tool would delete the paragraph. **Minor**, unless the
+5. **Judge documentation as part of the tool.** The documentation may
+   explain a step the tool could make unnecessary. Say which change
+   would delete that paragraph. **Minor**, unless the
    step is required for correct use and easy to miss.
 
-6. **Take a wrong turn on purpose.** Run the command a confused user
-   runs: the missing argument, the wrong order, a flag that does not
-   exist, the command in the wrong directory. Judge each refusal by
+6. **Take a wrong turn on purpose.** Run what a confused user runs.
+   Try a missing argument, a wrong order, an absent flag, and the
+   command in the wrong directory. Judge each refusal by
    criterion 3.
 
 ## Worked examples

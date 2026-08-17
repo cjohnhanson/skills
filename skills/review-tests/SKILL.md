@@ -22,8 +22,8 @@ Mutation testing carries most of this skill. Remove a guard, run the
 suite, and name the test that fails. A guard no test kills is untested,
 whatever the coverage report says.
 
-Two additions: judge coverage against the change's goal rather than its
-diff, and read a state-machine suite as a design rather than a score.
+Two additions. Judge coverage against the change's goal, not its diff.
+Read a state-machine suite as a design, not a score.
 
 If `testing-strategy` is installed, load it. Its Framework 7 is this
 mutation method, its coverage fresh-eyes pass covers criterion 2, and
@@ -47,13 +47,13 @@ installed, load it for the QA-first stance.
    **blocking** when its failure would be silent, and **minor** when a
    later layer catches it. Name the missing case either way.
 
-3. **Kill each guard.** For every new guard — a new `if`, an early
-   return, a bounds check, a type check — remove it, run the suite, and
-   name the test that fails. A guard no test kills is **blocking**.
-   Green tests over an unkilled guard are what this catches: the suite
-   passes whether the guard is there or not. If removing a guard breaks
-   the build instead, weaken it rather than deleting it, so the code
-   still compiles and the behavior changes.
+3. **Kill each guard.** A guard is a new `if`, an early return, a
+   bounds check, or a type check. Remove one, run the suite, and name
+   the test that fails. A guard no test kills is **blocking**. This
+   catches green tests over an unkilled guard: the suite passes whether
+   the guard is there or not. Removing a guard may stop the code from
+   running at all. Weaken it instead, so the code still runs and the
+   behavior changes.
 
 4. **Grade a state-machine suite as a design.** Some repositories test
    through a suite of named states and transitions rather than unit
@@ -71,10 +71,14 @@ installed, load it for the QA-first stance.
    deliberately broken input and confirm it fails for its stated
    reason. A vacuous assertion over a new behavior is **blocking**.
 
-6. **Name the residual risk.** Say what the suite cannot see, and rank
-   what you name: which uncovered path is reached most often, and which
-   failure would be silent. This is **minor** by itself. It becomes the
+6. **Name the residual risk.** Say what the suite cannot see. Rank
+   what you name by how often the path runs and whether its failure is
+   silent. This is **minor** by itself. It becomes the
    evidence for criterion 2 when a named risk has no test at all.
+
+A change may add more guards than the suite's runtime allows. Say so,
+and sample. Mutate every guard on a path a user reaches, and name the
+guards you left. An unbounded rule that nobody can run is not a rule.
 
 ## How to run the suite
 

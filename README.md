@@ -4,11 +4,11 @@ Agent skills, published to the skills.sh ecosystem.
 
 Two directories hold two kinds of skill.
 
-`skills/` holds general-purpose skills. Five of them are review
-criteria, one for each independent check that a change must pass:
-tests, documentation, code, dependencies, and usability. The sixth,
-`signoff-driver`, states how to run those reviews and how to record
-the result.
+`skills/` holds general-purpose skills. Six of them are review
+criteria, one for each independent check a change must pass: tests,
+documentation, code, dependencies, usability, and security. The
+seventh, `signoff-driver`, states how to run those reviews and how to
+record the result.
 
 `ecosystem/` is reserved for skills that teach a person or an agent to
 use this author's tools: tisket, zettel, almanac, gaff, missouri, and

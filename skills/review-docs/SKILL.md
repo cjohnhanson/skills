@@ -24,9 +24,10 @@ Three named standards carry this skill.
 reference, and explanation, and holds that mixing two in one document
 serves neither.
 
-**ASD-STE100** (Simplified Technical English) bounds a sentence: an
-instruction holds at most 20 words and a description at most 25, in the
-active voice, in the simple present, with one term for one concept.
+**ASD-STE100** (Simplified Technical English) bounds a sentence. An
+instruction holds at most 20 words. A description holds at most 25.
+Both use the active voice and the simple present, with one term for one
+concept.
 
 **IBM's documentation quality characteristics** include accuracy: a
 command in the documentation produces the output the documentation
@@ -34,9 +35,8 @@ shows.
 
 If `writing-docs-eval` is installed, load it for the full Diátaxis and
 IBM catalogs; criteria 3 and 6 come from there. If
-`writing-sentence-level` is installed, load it for the sentence tests;
-this skill differs in applying ASD-STE100's numeric limits as a gate
-rather than as guidance. If `humanizer` is installed, load it for the
+`writing-sentence-level` is installed, load it for the sentence tests.
+This skill adds the numeric limits as a countable rule. If `humanizer` is installed, load it for the
 catalog of AI-writing patterns.
 
 ## Criteria
@@ -49,7 +49,12 @@ catalog of AI-writing patterns.
 2. **Cover every prose surface.** The README, agent-instruction files,
    the contributing guide, bundled documentation, published skills,
    help text, error messages, and code comments. Error messages and
-   comments are prose that ships.
+   comments are prose that ships. An agent-instruction file is the file
+   a coding agent reads on entering a repository: AGENTS.md, CLAUDE.md,
+   or the equivalent the repository names.
+
+   A surface you did not sweep is **blocking** when it holds an
+   instruction, and **minor** otherwise. Say which surfaces you swept.
 
    Commit titles, commit bodies, and pull-request text are prose too,
    and they are the surface most often written from inside the work.
@@ -80,9 +85,10 @@ catalog of AI-writing patterns.
    gets an error and no recovery. An undocumented flag is **minor**,
    and **blocking** only when a documented workflow depends on it.
 
-7. **Check internal consistency.** Two documents stating different
-   rules for one behavior is **blocking**, because a reader cannot tell
-   which is current.
+7. **Check internal consistency.** Two documents may state different
+   rules for one behavior. That is **blocking** when a reader must obey
+   one of them, and **minor** for an example value. A reader cannot
+   tell which document is current.
 
 8. **Read it as a stranger, and hunt session residue.** Take every noun
    phrase that reads like an established term. Ask where a fresh reader
@@ -101,9 +107,8 @@ catalog of AI-writing patterns.
    a private sense. **Blocking** when the reader must know the term to
    follow an instruction, **minor** otherwise.
 
-   A definite article is the cheapest test. Read each "the X" and ask
-   whether X is a thing the repository names, or a thing the author
-   named this afternoon. Name it rather than pointing at it: write
+   A definite article is the cheapest test. Read each "the X". Ask whether the
+   repository names X, or whether the author named it this afternoon. Name it rather than pointing at it: write
    "config layers" where the work called them "the layers".
 
 ## Worked examples

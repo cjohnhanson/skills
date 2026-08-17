@@ -51,9 +51,14 @@ commit from dropping a check with one edit.
    inherits your blind spot, which is why the review is separate.
 4. Collect the sign-off line each agent returns.
 5. Fix every blocking finding.
-6. Run every check again against the final commit. A fix changes the
-   diff each reviewer judged, so an earlier PASS no longer describes
-   the code being merged.
+6. Re-run against the final commit. A fix changes the diff each
+   reviewer judged, so an earlier PASS no longer describes the code
+   being merged.
+
+   Re-run every check when a fix changes code. Re-run only the check
+   that failed when a fix changes prose alone, or when it changes a
+   file no other check reads. Say in the note which checks you re-ran
+   and why, so a reader can see what the last PASS covered.
 
 ## Severity
 
@@ -71,14 +76,24 @@ A third band was tried and removed. Two names that both produce FAIL
 teach a reviewer to argue about the label instead of the finding. No
 gate can act on the difference.
 
-Where a review skill loads a deeper skill that carries its own severity
-rule, the deeper rule wins for the findings it covers. A review skill
-that overrides it says so and says why.
+A deeper skill usually grades in three or four bands. Map its bands to
+these two rather than adopting them:
+
+- Its top band, however named — blocker, blocking, blocks shipping —
+  is **blocking**.
+- Its lowest band — suggestion, note, cosmetic — is **minor**.
+- A middle band — major, should fix, degrades quality — splits. It is
+  **blocking** when a user meets the defect on a normal path. It is
+  **minor** when only a reader of the code meets it.
+
+Map, and do not import. Three bands here would restore the argument
+about labels that two bands removed.
 
 ## When a check does not apply
 
 A repository may require a check its content cannot exercise. A prose
-repository has no dependencies; a repository of scripts has no crates.
+repository declares no dependencies, and a repository of shell scripts
+holds no compiled sources.
 
 Say so, and say it as the evidence:
 
@@ -122,7 +137,8 @@ is not there to read:
 
     git push origin refs/notes/reviews <branch>
 
-Wait for the run to pass. Then push the same sha to the trunk.
+Wait for the run to pass. Then push the same sha to the branch a
+repository merges into, which is `main` in most repositories.
 
 ## What a gate refuses
 

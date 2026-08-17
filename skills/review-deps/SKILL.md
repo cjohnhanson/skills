@@ -36,15 +36,16 @@ audit, and its severity rule wins there.
 ## Criteria
 
 1. **Apply the consensus test to each new dependency.** Three
-   questions. Is it maintained, judged by commit history rather than by
-   its README? Is it widely used? Is it what practitioners in this
-   language reach for? A niche choice where a consensus one exists is
+   questions. Is it maintained, judged by commit history rather than
+   by its README? Is it widely used, judged by a count the ecosystem
+   publishes: downloads, dependents, or stars? Is it what practitioners
+   in this language reach for? A niche choice where a consensus one exists is
    **minor** when the niche one is maintained and **blocking** when it
    is not. Name the consensus alternative either way.
 
-2. **Find the reinvented wheel.** Read the change for code implementing
-   a solved problem by hand: a parser, a retry loop, a path
-   normalizer, a date format. Name the standard-library facility or the
+2. **Find the reinvented wheel.** Read the change for code that solves a
+   solved problem by hand. A parser, a retry loop, a path normalizer,
+   and a date format are the common ones. Name the standard-library facility or the
    widely used library that replaces it. **Blocking** for a
    hand-rolled parser of a real format, because such a parser accepts
    input it should reject. **Minor** for a short helper.
@@ -52,8 +53,10 @@ audit, and its severity rule wins there.
 3. **Check a stated rule about external programs.** Some repositories
    require a single self-contained binary and forbid calling another
    program. A repository may state such a rule in its
-   agent-instruction file, in its contributing guide, or in a test that
-   enforces it. Where it does, a new call against the rule is
+   agent-instruction file, in its contributing guide, or in a test
+   that enforces it. An agent-instruction file is the file a coding
+   agent reads on entering a repository: AGENTS.md, CLAUDE.md, or the
+   equivalent the repository names. Where it does, a new call against the rule is
    **blocking**. Where a
    repository states no such rule, judge only whether the new
    requirement is documented for installers: an undocumented one is
@@ -71,9 +74,9 @@ audit, and its severity rule wins there.
 
 5. **Walk a fresh install.** Follow the repository's own install
    instructions on a clean machine, or reason step by step where you
-   cannot. Name every step needing something the install does not
-   carry: a toolchain, a config file written by hand, an environment
-   variable, a program on the path. A missing step is **blocking** when
+   cannot. Name every step needing something the install does
+   not carry. A toolchain, a hand-written config file, an environment
+   variable, and a program on the path each count. A missing step is **blocking** when
    the tool fails without it, and **minor** when it degrades.
 
 ## Worked examples
@@ -95,6 +98,16 @@ happens inside the dependency.
     signoff[review-deps] FAIL 1895f0d blocking: the file:// transport
     spawns git-upload-pack against the stated rule, and the no-spawn
     test inspects only this crate's own calls
+
+### A real dependency, cleared
+
+A change adds a date-handling library and deletes a hand-rolled parser.
+
+    signoff[review-deps] PASS 5b7e881 the added library is the
+    ecosystem's default by dependent count and its last release is six
+    weeks old; it replaces 40 lines of hand-rolled parsing that
+    mishandled a leap day; it starts no other program; a fresh install
+    is one command; minor: the changelog link in the manifest is dead
 
 ### Nothing to judge, after looking
 

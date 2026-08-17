@@ -45,7 +45,9 @@ boundary.
 2. **Name each violation by its standard name.** Say "feature envy",
    "primitive obsession", "shotgun surgery", or which SOLID principle
    broke. A named defect is arguable and fixable. "This feels wrong" is
-   neither. Severity follows the catalog you cite.
+   neither. Grade the defect itself. It is **blocking** when a
+   user meets it on a normal path. It is **minor** when only a reader
+   of the code does.
 
 3. **Judge reach through abstractions.** Does a type expose its
    internals? Does a caller walk a chain to touch what is behind an
