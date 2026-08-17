@@ -69,6 +69,22 @@ check() {
 }
 
 PUSH="refs/heads/main $SHA refs/heads/main $ZERO"
+# Assert a needle is absent. A report that names more than it enforced
+# passes a substring check, so the shorter policy needs both.
+check_absent() {
+  name=$1
+  needle=$2
+  refs=$3
+  out=$(SIGNOFF_LIBRARY=.review-skills gate "$refs" 2>&1) || true
+  if printf '%s' "$out" | grep -q "$needle"; then
+    fail=$((fail + 1))
+    echo "  FAIL $name (names $needle, which it did not enforce): $out" >&2
+  else
+    pass=$((pass + 1))
+    echo "  ok   $name"
+  fi
+}
+
 GOOD="signoff[review-tests] PASS $SHA mutation applied, walk_up went red
 signoff[review-docs] PASS $SHA swept every prose surface"
 
@@ -150,7 +166,8 @@ check "an uncommitted policy edit decides nothing" 1 "no PASS sign-off for revie
 
 commit_tree
 one_pass
-check "the committed policy decides the push" 0 "" "$PUSH"
+check "the committed policy decides the push" 0 "enforced on $SHA: review-tests" "$PUSH"
+check_absent "the report names no check outside the policy" "review-docs" "$PUSH"
 
 skill_file review-docs
 commit_tree
@@ -297,7 +314,7 @@ check "frontmatter with no description refuses" 1 "states no criteria" "$PUSH"
 skill_file review-docs
 commit_tree
 note "$(good_two)"
-check "a whole skill passes" 0 "enforced: review-tests review-docs" "$PUSH"
+check "a whole skill passes" 0 "enforced on $SHA: review-tests review-docs" "$PUSH"
 
 printf 'review-tests\nreview-docs\nreview.bad\n' > .review-skills/required
 commit_tree
@@ -307,7 +324,27 @@ check "an illegal review name refuses" 1 "not a legal review name" "$PUSH"
 printf 'review-tests\nreview-docs\n' > .review-skills/required
 commit_tree
 note "$(good_two)"
-check "the gate names what it enforced" 0 "enforced: review-tests review-docs" "$PUSH"
+check "the gate names what it enforced" 0 "enforced on $SHA: review-tests review-docs" "$PUSH"
+
+# The parser's remaining conditions, and a push carrying two refs.
+
+printf -- 'prose first\nname: review-docs\ndescription: d\n---\n\nbody\n' > .review-skills/review-docs/SKILL.md
+commit_tree
+note "$(good_two)"
+check "a SKILL.md not opening with the marker refuses" 1 "states no criteria" "$PUSH"
+
+printf -- '---\ndescription: d\n---\n\nbody\n' > .review-skills/review-docs/SKILL.md
+commit_tree
+note "$(good_two)"
+check "frontmatter with no name refuses" 1 "states no criteria" "$PUSH"
+
+skill_file review-docs
+commit_tree
+note "$(good_two)"
+git branch -f topic HEAD >/dev/null 2>&1
+check "a push of two refs names each one it enforced" 0 "enforced on $SHA: review-tests review-docs" \
+  "$PUSH
+refs/heads/topic $SHA refs/heads/topic $ZERO"
 
 echo "signoff-gate: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

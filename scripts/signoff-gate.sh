@@ -194,7 +194,11 @@ printf '%s\n' "$gate_refs" | while read -r _local_ref local_sha remote_ref _remo
   commit_sha=$(git rev-parse --quiet --verify "$local_sha^{commit}" || echo "$local_sha")
   note=$(git notes --ref=reviews show "$commit_sha" 2>/dev/null || true)
   if check_signoffs "$note" "$commit_sha"; then
-    printf '%s\n' "$required" > "$enforced_file"
+    # One line for each ref. A push can carry several, and each has
+    # its own policy: a single record would name the last one and
+    # present it as covering the push.
+    printf '%s: %s\n' "$commit_sha" "$(printf '%s' "$required" | tr '\n' ' ' | sed 's/ *$//')" \
+      >> "$enforced_file"
   else
     echo "  Run the required reviews, then record them on $commit_sha:" >&2
     echo "    git notes --ref=reviews add -m 'signoff[<skill>] PASS $commit_sha <evidence>' $commit_sha" >&2
@@ -206,9 +210,10 @@ done || refused=1
 [ "$refused" = 0 ] || exit 1
 # Name what was enforced. Two states otherwise print one word: every
 # required check was applied, and a shorter stale policy was applied.
-enforced=$(tr '\n' ' ' < "$enforced_file" | sed 's/ *$//')
-if [ -z "$enforced" ]; then
-  echo "signoff-gate: ok (nothing to check)"
+if [ ! -s "$enforced_file" ]; then
+  echo "signoff-gate: ok (no ref needed a review)"
 else
-  echo "signoff-gate: ok, enforced: $enforced"
+  while IFS= read -r line; do
+    echo "signoff-gate: ok, enforced on ${line%%:*}:${line#*:}"
+  done < "$enforced_file"
 fi
