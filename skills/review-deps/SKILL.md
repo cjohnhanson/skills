@@ -1,10 +1,9 @@
 ---
 name: review-deps
 description: >
-  Independent review of dependencies. Judges the consensus choice, the
-  reinvented wheel, advisories, licences, and a fresh install. Use when
-  running the required reviews, or when invoked as /review-deps. Not
-  for how a dependency is called: review-code covers that.
+  Judge dependencies, advisories, and licences. Use as a required review,
+  or as /review-deps. Not for how a dependency is called: review-code
+  covers that.
 license: MIT
 user-invocable: true
 ---

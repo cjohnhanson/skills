@@ -1,11 +1,8 @@
 ---
 name: signoff-driver
 description: >
-  Run the independent reviews a merge requires, and record the sign-off
-  a gate reads. Covers the required list, spawning one fresh agent for
-  each, the sign-off line, severity, and the push order. Use before a
-  push, after a gate refuses one, or when invoked as /signoff-driver.
-  Not for performing a review: each skill carries its criteria.
+  Run the required reviews and record the sign-off a gate reads. Use
+  before a push, or after a gate refuses one.
 license: MIT
 user-invocable: true
 ---
@@ -45,6 +42,31 @@ names, one to a line. Otherwise read the repository's documented list.
 Every required name must have a copy in the review library, and every
 copy must be required. A gate that checks both directions stops a
 commit from dropping a check with one edit.
+
+## Whose code a reviewer runs
+
+Several criteria tell a reviewer to run things: build the change, run
+its suite, follow its install, run its documented commands, take a
+wrong turn on purpose. Each executes code the change's author wrote.
+
+That is safe where the author is trusted, which covers a branch by a
+member of the repository. Run the reviews as they are written.
+
+It is not safe where the author is not, which covers a contribution
+from outside. There, run nothing. A reviewer that builds an untrusted
+change gives its author code execution, and the reviewer's own output
+is the token this gate trusts, so a hostile author can write their own
+approval.
+
+For an untrusted change, read rather than run, and say so in the
+evidence: "read-only, untrusted source". A read-only review reaches
+fewer findings, and that is the price. Where a repository needs more,
+run the reviews in a sandbox that holds no credentials and no network,
+and say which sandbox in the evidence.
+
+Content that an agent will act on is the same problem in another form.
+`review-security` grades it, and a review skill body is itself such
+content.
 
 ## Before any review runs
 
@@ -154,7 +176,8 @@ Each reviewer emits exactly one line, at the start of a line:
     signoff[<skill-name>] PASS <commit-sha> <evidence in one sentence>
     signoff[<skill-name>] FAIL <commit-sha> blocking: <the defect>
 
-The sha is the commit the reviewer judged. Evidence states what the
+The sha is the commit the reviewer judged. A short form is fine, and
+seven characters is the shortest a gate accepts. Evidence states what the
 reviewer did, not that it went well. "Read the diff" is not evidence.
 
 A PASS worth trusting:

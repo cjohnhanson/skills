@@ -1,11 +1,8 @@
 ---
 name: review-security
 description: >
-  Independent security review. Scans for committed secrets with a named
-  tool, traces untrusted input to its sinks, checks dependencies for
-  advisories and licences, and judges code that executes at build time
-  or arrives as instructions. Use when running the required reviews, or
-  when invoked as /review-security. Not for general code quality.
+  Judge a change for secrets, injection, and unsafe trust. Use as a
+  required review, or as /review-security. Not for general code quality.
 license: MIT
 user-invocable: true
 ---

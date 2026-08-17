@@ -50,6 +50,15 @@ for dir in skills/*/ ecosystem/*/; do
     note "$f: the description runs past 1024 characters"
   fi
 
+  # The description is the most-read sentence in a skill, and this
+  # repository holds prose to 25 words for a description. A rule stated
+  # and unchecked is a rule nobody keeps: every description breached
+  # this cap before the check existed.
+  words=$(printf '%s' "$desc" | wc -w | tr -d ' ')
+  if [ "$words" -gt 25 ]; then
+    note "$f: the description runs $words words. The cap is 25."
+  fi
+
   lines=$(grep -c '' "$f")
   if [ "$lines" -gt 500 ]; then
     note "$f runs $lines lines. The spec asks for under 500; move detail into references/."

@@ -1,12 +1,8 @@
 ---
 name: review-code
 description: >
-  Independent review of code quality against the conventions a
-  repository already follows. Judges a change by its neighbors, by
-  SOLID, by named code smells, and by whether every error names its
-  fix. Use when running the required reviews before a merge, or when
-  invoked as /review-code. Not for judging tests or system structure:
-  review-tests and architecture-eval cover those.
+  Judge code against the repository's own conventions. Use as a required
+  review, or as /review-code. Not for tests: review-tests covers those.
 license: MIT
 user-invocable: true
 ---

@@ -24,11 +24,16 @@ present, and one term for one concept.
 
 ## Gates
 
-A commit needs valid skills. A push needs a git note on the tip that
-carries one PASS line for every skill in the `reviews:` block of
-`.gaff/gaff.yml`. `skills/signoff-driver/SKILL.md` states how to
+A commit needs valid skills. A push needs a git note on the pushed
+commit, carrying one PASS line for every review skill in
+`.review-skills/`. `skills/signoff-driver/SKILL.md` states how to
 produce that note.
 
-Install the hooks in a fresh clone:
+Both gates run the tests under `scripts/tests/`. Every guard in both
+scripts is covered: deleting one turns a test red.
 
-    gaff init --git
+Install the hooks in a fresh clone. This repository uses `gaff`, an
+unpublished tool of the author's, and a plain hook works as well:
+
+    printf '#!/bin/sh\nexec sh scripts/merge-gate.sh\n' > .git/hooks/pre-push
+    chmod +x .git/hooks/pre-push

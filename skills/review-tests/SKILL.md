@@ -1,12 +1,8 @@
 ---
 name: review-tests
 description: >
-  Independent review of test coverage and test design. Judges coverage
-  against the goal a change serves, kills each new guard with a
-  mutation, and grades a state-machine suite as a design. Use when
-  running the required reviews before a merge, or when invoked as
-  /review-tests. Not for writing tests, and not for judging the code
-  itself: review-code covers that.
+  Judge test coverage and design. Use as a required review, or as
+  /review-tests. Not for judging the code: review-code covers that.
 license: MIT
 user-invocable: true
 ---

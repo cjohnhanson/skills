@@ -15,50 +15,66 @@ mk() {
 }
 pass=0
 fail=0
+# Check the exit code and the reason. A test that reads the code alone
+# passes when another branch refuses for a different reason, and the
+# guard it names can then be deleted unnoticed.
 check() {
+  name=$1
   want=$2
-  sh validate-skills.sh >/dev/null 2>&1 && got=0 || got=1
-  if [ "$got" = "$want" ]; then
-    pass=$((pass + 1))
-    echo "  ok   $1"
-  else
+  needle=$3
+  out=$(sh validate-skills.sh 2>&1) && got=0 || got=1
+  if [ "$got" != "$want" ]; then
     fail=$((fail + 1))
-    echo "  FAIL $1 (exit $got, wanted $want)" >&2
+    echo "  FAIL $name (exit $got, wanted $want): $out" >&2
+  elif [ -n "$needle" ] && ! printf '%s' "$out" | grep -q "$needle"; then
+    fail=$((fail + 1))
+    echo "  FAIL $name (the message does not name the cause): $out" >&2
+  else
+    pass=$((pass + 1))
+    echo "  ok   $name"
   fi
   rm -rf skills
   mkdir -p skills
 }
 
 mk good good "A real description."
-check "a valid skill passes" 0
+check "a valid skill passes" 0 ""
 mk Bad Bad d
-check "an uppercase name refuses" 1
+check "an uppercase name refuses" 1 "must hold lowercase"
 mk a--b a--b d
-check "consecutive hyphens refuse" 1
+check "consecutive hyphens refuse" 1 "must hold lowercase"
 mk -lead -lead d
-check "a leading hyphen refuses" 1
+check "a leading hyphen refuses" 1 "must hold lowercase"
 mk trail- trail- d
-check "a trailing hyphen refuses" 1
+check "a trailing hyphen refuses" 1 "must hold lowercase"
 mk mismatch other d
-check "a name that is not the directory refuses" 1
+check "a name that is not the directory refuses" 1 "and its directory is"
 mk nodesc nodesc ""
-check "an empty description refuses" 1
+check "an empty description refuses" 1 "declares no description"
 long=$(printf 'a%.0s' $(seq 1 70))
 mk "$long" "$long" d
-check "a name past 64 characters refuses" 1
+check "a name past 64 characters refuses" 1 "past 64 characters"
 mk toolong toolong "$(printf 'x%.0s' $(seq 1 1100))"
-check "a description past 1024 characters refuses" 1
+check "a description past 1024 characters refuses" 1 "past 1024 characters"
 mkdir -p skills/nofile
-check "a directory with no SKILL.md refuses" 1
+check "a directory with no SKILL.md refuses" 1 "holds no SKILL.md"
 mkdir -p skills/big
 { printf -- '---\nname: big\ndescription: d\n---\n'; seq 1 520; } > skills/big/SKILL.md
-check "a file past 500 lines refuses" 1
+check "a file past 500 lines refuses" 1 "runs 5"
 mkdir -p skills/folded
 printf -- '---\nname: folded\ndescription: >\n  A folded description over\n  two lines.\n---\n\nbody\n' > skills/folded/SKILL.md
-check "a folded description passes" 0
+check "a folded description passes" 0 ""
 mkdir -p skills/foldempty
 printf -- '---\nname: foldempty\ndescription: >\n---\n\nbody\n' > skills/foldempty/SKILL.md
-check "an empty folded description refuses" 1
+check "an empty folded description refuses" 1 "declares no description"
+
+mkdir -p skills/nofm
+printf 'name: nofm\ndescription: d\n' > skills/nofm/SKILL.md
+check "a file that does not open with frontmatter refuses" 1 "does not open with frontmatter" ""
+
+mkdir -p skills/noname
+printf -- '---\ndescription: d\n---\n\nbody\n' > skills/noname/SKILL.md
+check "frontmatter with no name refuses" 1 "declares no name" ""
 
 echo "validate-skills: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

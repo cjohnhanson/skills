@@ -1,11 +1,8 @@
 ---
 name: review-usability
 description: >
-  Independent review of whether a newcomer and a program can use a
-  tool. Runs it cold, measures time to first success, and grades
-  refusals, exit codes, and vocabulary. Use when running the required
-  reviews, or when invoked as /review-usability. Not for visual
-  design: design-review covers that.
+  Judge whether a newcomer and a program can use a tool. Use as a required
+  review, or as /review-usability. Not for visual design.
 license: MIT
 user-invocable: true
 ---

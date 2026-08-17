@@ -1,11 +1,8 @@
 ---
 name: review-docs
 description: >
-  Independent review of every piece of prose a repository ships. Judges
-  documentation types, sentence standard, agreement with the code, and
-  terms a fresh reader cannot decode. Use when running the required
-  reviews, or when invoked as /review-docs. Not for writing
-  documentation: doc-editing covers that.
+  Judge every piece of prose a repository ships. Use as a required review,
+  or as /review-docs. Not for writing docs: doc-editing covers that.
 license: MIT
 user-invocable: true
 ---

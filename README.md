@@ -32,24 +32,31 @@ names another commit, or holds no evidence.
 
 ## Use these skills
 
-Copy them into a repository with `almanac`, a tool that records each
-skill's commit and hash so a criterion cannot change under you:
+Copy `skills/signoff-gate.sh` into a repository, and copy the review
+criteria you want into `.review-skills/`:
 
-    almanac init --library .review-skills
-    almanac add git:https://github.com/cjohnhanson/skills --path skills/review-tests --accept
+    mkdir -p .review-skills
+    cp -r /path/to/skills/skills/review-tests .review-skills/
 
-Then name the required checks in the repository's `.gaff/gaff.yml`:
+Call the gate from a pre-push hook:
 
-    reviews:
-      - review-tests
+    #!/bin/sh
+    exec sh scripts/signoff-gate.sh
 
-Copy `scripts/signoff-gate.sh` into the repository and call it from a
-pre-push hook. It reads the required list, checks the record, and
-refuses a push that is short one. It is the only file a consuming
-repository copies.
+The gate needs nothing but a POSIX shell and git. A directory named
+`review-*` in `.review-skills/` is a required check, so the required
+set is what the repository carries, and dropping a check is a deletion
+a reviewer reads in the diff.
 
-`almanac sync --check` reports a vendored skill that drifted from its
-pin.
+`skills/signoff-driver/SKILL.md` states how to run the reviews and how
+to write the note the gate reads.
+
+### Keeping copies current
+
+Copying by hand leaves no record of which version a repository holds.
+The author's own repositories use `almanac`, an unpublished tool that
+records each skill's commit and hash, and `gaff`, which installs the
+hook. Neither is required: a copy and a hook script are enough.
 
 ## This repository holds itself to the standard
 
