@@ -10,8 +10,11 @@ tests, documentation, code, dependencies, and usability. The sixth,
 `signoff-driver`, states how to run those reviews and how to record
 the result.
 
-`ecosystem/` holds skills for the tools in this author's ecosystem:
-tisket, zettel, almanac, gaff, missouri, and mdstore.
+`ecosystem/` is reserved for skills that teach a person or an agent to
+use this author's tools: tisket, zettel, almanac, gaff, missouri, and
+mdstore. It holds none yet. Each tool ships its own prime text and
+bundled documentation today, and a skill here must earn its place
+against those rather than repeat them.
 
 ## The review standard
 
