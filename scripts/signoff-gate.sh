@@ -39,7 +39,8 @@ read_required() {
   sha=$1
   if ! git cat-file -e "$sha:$LIBRARY/required" 2>/dev/null; then
     fail_out "commit $sha holds no $LIBRARY/required file."
-    fail_out "  List the reviews a change must pass, one name to a line."
+    fail_out "  List the reviews a change must pass, one name to a line,"
+    fail_out "  and commit it. This gate reads the commit, not the tree."
     return 1
   fi
   required=$(git show "$sha:$LIBRARY/required" 2>/dev/null |
@@ -49,18 +50,23 @@ read_required() {
     return 1
   fi
 
-  # A copy is a directory holding a SKILL.md. An empty file of the
-  # right name would otherwise satisfy the check while a reviewer has
-  # nothing to read.
+  # A copy is a directory holding a SKILL.md that opens with
+  # frontmatter. Existence is not enough: an empty file, or a file
+  # holding anything at all, would otherwise pass while a reviewer has
+  # no criteria to read.
   present=""
   for entry in $(git ls-tree --name-only "$sha:$LIBRARY" 2>/dev/null | grep "^review-" || true); do
-    if git cat-file -e "$sha:$LIBRARY/$entry/SKILL.md" 2>/dev/null; then
-      present="$present$entry
-"
-    else
+    if ! git cat-file -e "$sha:$LIBRARY/$entry/SKILL.md" 2>/dev/null; then
       fail_out "$LIBRARY/$entry holds no SKILL.md, so no reviewer can read it."
       return 1
     fi
+    first=$(git show "$sha:$LIBRARY/$entry/SKILL.md" 2>/dev/null | head -1)
+    if [ "$first" != "---" ]; then
+      fail_out "$LIBRARY/$entry/SKILL.md states no criteria: it does not open with frontmatter."
+      return 1
+    fi
+    present="$present$entry
+"
   done
 
   for name in $required; do
@@ -119,8 +125,9 @@ check_signoffs() {
     # Evidence cannot be judged by a script. A floor can be: a review
     # that says what it did takes more than a word or two, and a single
     # character is a rubber stamp with a keystroke behind it.
-    evidence=$(printf '%s\n' "$line" | cut -d' ' -f4-)
-    ev_words=$(printf '%s' "$evidence" | wc -w | tr -d ' ')
+    # awk collapses repeated separators, so two spaces after PASS
+    # cannot push the sha into the evidence and inflate its count.
+    ev_words=$(printf '%s\n' "$line" | awk '{print NF - 3}')
     if [ "$ev_words" -lt 3 ]; then
       fail_out "the $name sign-off carries no evidence worth the name."
       fail_out "  Say what the review did, not that it went well."

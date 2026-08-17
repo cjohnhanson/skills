@@ -25,8 +25,14 @@ present, and one term for one concept.
 ## Gates
 
 A commit needs valid skills. A push needs a git note on the pushed
-commit, carrying one PASS line for every review skill in
-`.review-skills/`. `skills/signoff-driver/SKILL.md` states how to
+commit, carrying one PASS line for every name in `skills/required`.
+
+This repository is the source of the criteria, so it keeps them in
+`skills/` and points the gate there. A consuming repository holds
+copies in `.review-skills/`, which is the gate's default.
+
+The gate reads the pushed commit, not the working tree. A library or a
+policy that is not committed does not count. `skills/signoff-driver/SKILL.md` states how to
 produce that note.
 
 Both gates run the tests under `scripts/tests/`. The gate's tests run

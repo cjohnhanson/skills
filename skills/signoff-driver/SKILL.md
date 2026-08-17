@@ -19,10 +19,9 @@ those reviews and how to record them.
 - **Review skill**: a skill holding the criteria for one check. Its
   directory name starts with `review-`.
 - **Review library**: the directory in the repository holding copies of
-  those skills, by convention `.review-skills/`. A consuming repository
-  pins each copy to a commit, so a criterion cannot change under it
-  silently. This repository is its own source, so its library is a link
-  to the live directory and carries no pin.
+  those skills, by convention `.review-skills/`. A gate reads the
+  library from the commit being pushed, so a copy that is not committed
+  does not count.
 - **almanac**: the tool that copies a skill into a review library and
   records its commit and hash. `almanac sync --check` reports a copy
   that drifted.

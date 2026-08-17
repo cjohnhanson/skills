@@ -39,6 +39,8 @@ criteria you want into `.review-skills/`. Then list what you require:
     cp -r /path/to/skills/skills/review-tests .review-skills/
     cp /path/to/skills/scripts/signoff-gate.sh scripts/
     printf 'review-tests\n' > .review-skills/required
+    git add -- .review-skills scripts
+    git commit -m "require an independent test review"
 
 Call the gate from a pre-push hook:
 
@@ -51,6 +53,9 @@ The gate needs nothing but a POSIX shell and git.
 `.review-skills/` holds their criteria. The gate refuses when the two
 disagree, so dropping a check takes two edits and a reviewer sees both
 in the diff.
+
+Commit both. The gate reads them from the commit being pushed, so an
+edit sitting in the working tree decides nothing.
 
 `skills/signoff-driver/SKILL.md` states how to run the reviews and how
 to write the note the gate reads.

@@ -17,7 +17,7 @@ git:
       - scripts/merge-gate.sh
 
 # The required reviews, for a session that reads this config. The gate
-# itself reads .review-skills/required and does not read this list.
+# itself reads skills/required in the pushed commit, not this list.
 reviews:
   - review-tests
   - review-docs

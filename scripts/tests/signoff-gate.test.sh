@@ -240,5 +240,37 @@ PUSH="refs/heads/main $SHA refs/heads/main $ZERO"
 note "$(good_two)"
 check "the library path comes from the environment" 0 "" "$PUSH" other-library
 
+# An emptied criterion, and the accepting side of each boundary. The
+# block above renamed the library, so restore the default path first.
+git mv other-library .review-skills >/dev/null 2>&1
+git commit -q --amend --no-edit >/dev/null 2>&1
+SHA=$(git rev-parse HEAD)
+PUSH="refs/heads/main $SHA refs/heads/main $ZERO"
+
+: > .review-skills/review-docs/SKILL.md
+commit_tree
+note "$(good_two)"
+check "an emptied SKILL.md refuses" 1 "states no criteria" "$PUSH"
+
+printf 'not frontmatter\n' > .review-skills/review-docs/SKILL.md
+commit_tree
+note "$(good_two)"
+check "a SKILL.md that is not a skill refuses" 1 "states no criteria" "$PUSH"
+
+skill_file review-docs
+commit_tree
+note "signoff[review-tests] PASS $SHA one two three
+signoff[review-docs] PASS $SHA one two three"
+check "evidence of exactly three words passes" 0 "" "$PUSH"
+
+SEVEN=$(printf '%s' "$SHA" | cut -c1-7)
+note "signoff[review-tests] PASS $SEVEN one two three
+signoff[review-docs] PASS $SEVEN one two three"
+check "a seven-character sha passes" 0 "" "$PUSH"
+
+note "signoff[review-tests] PASS  $SHA one two
+signoff[review-docs] PASS $SHA one two three"
+check "two spaces after PASS do not inflate the evidence" 1 "no evidence worth the name" "$PUSH"
+
 echo "signoff-gate: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
