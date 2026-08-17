@@ -71,6 +71,9 @@ read_required() {
     esac
   done
 
+  # The read above proves this tree exists, so this cannot fail on a
+  # sound repository. Checked anyway, like the two reads below: a lost
+  # read would otherwise read as a library holding nothing.
   if ! entries=$(git ls-tree --name-only "$sha:$LIBRARY" 2>/dev/null); then
     fail_out "commit $sha holds no $LIBRARY directory."
     return 1
@@ -98,7 +101,7 @@ read_required() {
       !closed && /^name:/ { named = 1 }
       !closed && /^description:/ { described = 1 }
       closed && NF { body = 1 }
-      END { exit (closed && named && described && body) ? 0 : 1 }
+      END { exit (named && described && body) ? 0 : 1 }   # body implies closed
     '; then
       fail_out "$LIBRARY/$entry/SKILL.md states no criteria."
       fail_out "  A skill opens with frontmatter holding a name and a description,"

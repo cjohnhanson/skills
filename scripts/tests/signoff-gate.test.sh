@@ -444,5 +444,17 @@ commit_tree
 note "$(good_two)"
 check "the policy is legal after the glob case" 0 "" "$PUSH"
 
+# A required name that is a prefix of another must not be satisfied by
+# it. Whole-line matching is the only thing that separates them.
+printf 'review-tests\nreview-docs\nreview-test\n' > .review-skills/required
+commit_tree
+note "$(good_two)"
+check "a prefix name is not satisfied by a longer copy" 1 "review-test is required" "$PUSH"
+
+printf 'review-tests\nreview-docs\n' > .review-skills/required
+commit_tree
+note "$(good_two)"
+check "the policy is legal after the prefix case" 0 "" "$PUSH"
+
 echo "signoff-gate: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

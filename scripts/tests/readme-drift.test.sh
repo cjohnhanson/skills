@@ -45,20 +45,25 @@ check() {
     echo "  FAIL $name (the README no longer holds the line this case edits)" >&2
     return 0
   fi
-  # Substitute with the shell rather than awk -v, which processes
-  # escapes in an assigned value: a case editing a line holding \n
-  # never matched, and its README came out unchanged.
   printf '%s\n' "$old" > "$work/old"
   printf '%s\n' "$new" > "$work/new"
-  uv run python -c '
-import pathlib, sys
-readme, oldf, newf, out = sys.argv[1:5]
-old = pathlib.Path(oldf).read_text().rstrip("\n")
-new = pathlib.Path(newf).read_text().rstrip("\n")
-text = pathlib.Path(readme).read_text()
-assert text.count(old) == 1, f"the line appears {text.count(old)} times"
-pathlib.Path(out).write_text(text.replace(old, new, 1))
-' "$here/README.md" "$work/old" "$work/new" "$work/tree/README.md"
+  # Substitute with awk reading both strings from files. Passing them
+  # through awk -v expanded a backslash escape, so a case edited
+  # nothing; passing them through sed broke on a replacement holding a
+  # newline; a python helper made a commit need uv, which no document
+  # named. getline processes no escapes and takes any text.
+  awk -v oldf="$work/old" -v newf="$work/new" '
+    BEGIN {
+      getline target < oldf
+      while ((getline line < newf) > 0) repl[++n] = line
+    }
+    index($0, target) && !done {
+      for (i = 1; i <= n; i++) print repl[i]
+      done = 1
+      next
+    }
+    { print }
+  ' "$here/README.md" > "$work/tree/README.md"
 
   # The edit must have changed the file, or the case tests nothing.
   if cmp -s "$here/README.md" "$work/tree/README.md"; then
@@ -75,16 +80,24 @@ pathlib.Path(out).write_text(text.replace(old, new, 1))
   fi
 }
 
-check "a dropped step refuses" "    chmod +x .git/hooks/pre-push" ""
-check "a reordered step refuses" "    mkdir -p .review-skills scripts" "    git add -- .review-skills scripts"
-check "a composed line refuses" "    chmod +x .git/hooks/pre-push" "    chmod +x .git/hooks/pre-push; touch $work/UNUSED"
-check "a git alias refuses" "    chmod +x .git/hooks/pre-push" "    git -c alias.z=!touch $work/UNUSED z"
-check "a foreign verb refuses" "    chmod +x .git/hooks/pre-push" "    touch $work/UNUSED"
-check "a changed argument refuses" "    printf 'review-tests\\n' > .review-skills/required" "    printf 'review-other\\n' > .review-skills/required"
-check "a step outside the lowercase class refuses" "    chmod +x .git/hooks/pre-push" "    chmod +x .git/hooks/pre-push
-    ./extra-step.sh"
-check "an uppercase step refuses" "    chmod +x .git/hooks/pre-push" "    chmod +x .git/hooks/pre-push
-    ENV=1 cp a b"
+check "a dropped step refuses" "chmod +x .git/hooks/pre-push" ""
+check "a reordered step refuses" "mkdir -p .review-skills scripts" "git add -- .review-skills scripts"
+check "a composed line refuses" "chmod +x .git/hooks/pre-push" "chmod +x .git/hooks/pre-push; touch /dev/null"
+check "a git alias refuses" "chmod +x .git/hooks/pre-push" "git -c alias.z=!true z"
+check "a foreign verb refuses" "chmod +x .git/hooks/pre-push" "touch a-new-file"
+check "a changed argument refuses" "printf 'review-tests" "printf 'review-other"
+check "an added step refuses" "chmod +x .git/hooks/pre-push" "chmod +x .git/hooks/pre-push
+./extra-step.sh"
+check "an uppercase step refuses" "chmod +x .git/hooks/pre-push" "chmod +x .git/hooks/pre-push
+ENV=1 cp a b"
+
+# A step outside the block is a command a reader runs and the
+# comparison never sees. Each of these renders as an instruction.
+check "a four-space step outside the block refuses" "The last line is there to be refused." "    rm -f .git/hooks/pre-push"
+check "a tab-indented step outside the block refuses" "The last line is there to be refused." "$(printf '\trm -f .git/hooks/pre-push')"
+check "a step under a later subsection refuses" "### Keeping copies current" "### Keeping copies current
+
+    rm -f .git/hooks/pre-push"
 
 # The repository's own README must still pass, or the check is too tight.
 if sh "$here/scripts/tests/readme-install.test.sh" >/dev/null 2>&1; then

@@ -5,9 +5,10 @@
 1. Create a directory under `skills/` or `ecosystem/`.
 2. Write a SKILL.md. Open it with frontmatter that holds a `name` and a
    `description`. The name must equal the directory name.
-3. Run `sh scripts/validate-skills.sh`, then the tests under
+3. Run `sh scripts/validate-skills.sh`, then every test under
    `scripts/tests/`. Both gates run them, so a red test blocks a
-   commit.
+   commit. They need a POSIX shell, git, and `mktemp`, and nothing
+   else.
 4. Commit. The commit gate runs the validator again.
 
 ## Change a review criterion

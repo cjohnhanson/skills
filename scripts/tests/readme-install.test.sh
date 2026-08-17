@@ -28,14 +28,33 @@ chmod +x .git/hooks/pre-push
 git push origin main
 INSTALL
 
+# Take the install block verbatim, between its fences. An earlier
+# version matched indented lines, and that heuristic missed a step
+# indented differently, indented with a tab, or written in a fenced
+# block. Reading between fences compares the block a reader copies.
 awk '
   /^## Use these skills/ { inside = 1; next }
-  /^#{2,3} / { inside = 0 }
-  # Every indented line, not only one starting with a lowercase letter.
-  # A narrower rule dropped a step from the comparison, so the README
-  # could document a command the test never saw.
-  inside && /^    [^ ]/ { sub(/^    /, ""); print }
+  /^## / { inside = 0 }
+  inside && /^```/ { infence = !infence; next }
+  inside && infence { print }
 ' "$here/README.md" > "$work/documented"
+
+# Nothing else in that section may look like a command. A step written
+# outside the block is read as an instruction and compared by nothing,
+# which is how a documented "rm -f .git/hooks/pre-push" would pass.
+stray=$(awk '
+  /^## Use these skills/ { inside = 1; next }
+  /^## / { inside = 0 }
+  inside && /^```/ { infence = !infence; next }
+  inside && infence { next }
+  inside && /^[ \t]+[^ \t]/ { print }
+' "$here/README.md")
+if [ -n "$stray" ]; then
+  echo "readme-install: the install section holds a command outside its block:" >&2
+  printf '%s\n' "$stray" >&2
+  echo "  Every step belongs in the block this test compares." >&2
+  exit 1
+fi
 
 if ! diff -u "$work/expected" "$work/documented" > "$work/diff"; then
   echo "readme-install: README.md documents a different install." >&2
