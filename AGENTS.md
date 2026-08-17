@@ -6,8 +6,9 @@ body of instructions.
 
 ## Rules
 
-The frontmatter name must equal the directory name. The spec makes that
-rule load-bearing, because a consumer finds a skill by its directory.
+The frontmatter name must equal the directory name. The agent skills
+specification, at https://agentskills.io/specification, makes that rule
+load-bearing: a consumer finds a skill by its directory.
 `scripts/validate-skills.sh` enforces it, and the commit gate runs it.
 
 A skill directory named `review-*` is an independent review check. The

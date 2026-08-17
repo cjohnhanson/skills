@@ -7,6 +7,7 @@
 # ignores the hook, prints a hint, and the push goes through unreviewed.
 set -e
 here=$(cd "$(dirname "$0")/../.." && pwd)
+readme=${README_UNDER_TEST:-$here/README.md}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -15,10 +16,10 @@ awk '
   /^## Use these skills/ { inside = 1; next }
   /^#{2,3} / { inside = 0 }
   inside && /^    [a-z]/ { sub(/^    /, ""); print }
-' "$here/README.md" > "$work/install.sh"
+' "$readme" > "$work/install.sh"
 
 if [ ! -s "$work/install.sh" ]; then
-  echo "readme-install: no install commands found in README.md" >&2
+  echo "readme-install: no install commands found in $readme" >&2
   exit 1
 fi
 
@@ -27,9 +28,23 @@ fi
 # that needs another one is a change to this list, in a diff a reviewer
 # reads.
 while IFS= read -r line; do
+  [ -z "$line" ] && continue
+
+  # Composition first. A first-word check alone passes `printf x; rm -rf /`,
+  # because the line opens with an allowed verb. These characters chain,
+  # substitute, or pipe, and none is needed by an install step. A single
+  # `>` is allowed: the documented hook install writes a file.
+  case $line in
+    *';'* | *'&'* | *'|'* | *'`'* | *'$('* | *'<'* | *'>>'* | *$'\n'* )
+      echo "readme-install: the install line composes commands:" >&2
+      echo "  $line" >&2
+      echo "  A step runs one command. Chaining, substitution and piping are refused." >&2
+      exit 1
+      ;;
+  esac
+
   case $line in
     mkdir\ * | cp\ * | printf\ * | chmod\ * | git\ * ) ;;
-    "" ) ;;
     * )
       echo "readme-install: the install runs \"$line\", which is not an allowed step." >&2
       echo "  Allowed: mkdir, cp, printf, chmod, git. Widen this list deliberately." >&2

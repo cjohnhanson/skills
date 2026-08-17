@@ -8,6 +8,7 @@ echo "commit-gate: the validator's own tests"
 sh scripts/tests/validate-skills.test.sh >/dev/null
 echo "commit-gate: the documented install"
 sh scripts/tests/readme-install.test.sh >/dev/null
+sh scripts/tests/readme-guard.test.sh >/dev/null
 echo "commit-gate: the gate's own tests"
 sh scripts/tests/signoff-gate.test.sh >/dev/null
 echo "commit-gate: ok"

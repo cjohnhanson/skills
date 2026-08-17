@@ -25,9 +25,9 @@ The reviewer emits one line:
     signoff[<skill-name>] PASS <tip-sha> <evidence in one sentence>
 
 A repository records those lines in a git note on the pushed tip. Its
-merge gate refuses a push whose note is short a line, carries a FAIL,
-names another commit, holds two lines for one review, or holds no
-evidence.
+merge gate refuses a push whose note is short a line, carries a FAIL
+line, names another commit, holds two lines for one review, or holds no
+evidence. Each sign-off starts at the start of a line.
 
 `skills/signoff-driver/SKILL.md` states the whole procedure.
 
