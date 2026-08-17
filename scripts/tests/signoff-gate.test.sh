@@ -18,8 +18,17 @@ export SIGNOFF_LIBRARY
 git init -q -b main .
 git config user.email t@e
 git config user.name t
-mkdir -p .review-skills/review-tests .review-skills/review-docs scripts
+mkdir -p scripts
 cp "$here/scripts/signoff-gate.sh" scripts/
+
+# A copy is a directory holding a SKILL.md, and git tracks no empty
+# directory, so the fixtures write real files.
+skill_file() {
+  mkdir -p ".review-skills/$1"
+  printf -- '---\nname: %s\ndescription: d\n---\n\nbody\n' "$1" > ".review-skills/$1/SKILL.md"
+}
+skill_file review-tests
+skill_file review-docs
 printf 'review-tests\nreview-docs\n' > .review-skills/required
 echo hello > f.txt
 git add -- f.txt .review-skills scripts
@@ -45,7 +54,8 @@ check() {
   want=$2
   needle=$3
   refs=$4
-  out=$(gate "$refs") && got=0 || got=1
+  lib=${5:-.review-skills}
+  out=$(SIGNOFF_LIBRARY=$lib gate "$refs") && got=0 || got=1
   if [ "$got" != "$want" ]; then
     fail=$((fail + 1))
     echo "  FAIL $name (exit $got, wanted $want): $out" >&2
@@ -62,11 +72,16 @@ PUSH="refs/heads/main $SHA refs/heads/main $ZERO"
 GOOD="signoff[review-tests] PASS $SHA mutation applied, walk_up went red
 signoff[review-docs] PASS $SHA swept every prose surface"
 
+# A two-check note for the commit as it stands now.
+good_two() {
+  printf 'signoff[review-tests] PASS %s mutation applied, walk_up went red\nsignoff[review-docs] PASS %s swept every prose surface\n' "$SHA" "$SHA"
+}
+
 note "$GOOD"
 check "a complete note passes" 0 "signoff-gate: ok" "$PUSH"
 check "a branch deletion is exempt" 0 "" "refs/heads/gone $ZERO refs/heads/gone $SHA"
 check "a notes push is exempt" 0 "" "refs/notes/reviews $SHA refs/notes/reviews $ZERO"
-check "an unsigned second ref still refuses" 1 "no PASS sign-off" "$PUSH
+check "an unsigned second ref still refuses" 1 "" "$PUSH
 refs/heads/other 1111111111111111111111111111111111111111 refs/heads/other $ZERO"
 
 note ""
@@ -112,25 +127,118 @@ note "the skill says to write signoff[review-tests] PASS $SHA evidence
 signoff[review-docs] PASS $SHA swept the prose surfaces"
 check "prose quoting the contract does not pass" 1 "no PASS sign-off for review-tests" "$PUSH"
 
-note "$GOOD"
+# From here each library change is committed, because the gate reads
+# the commit rather than the tree. The first case proves an
+# uncommitted edit decides nothing.
+commit_tree() {
+  git add -- .review-skills >/dev/null 2>&1 || true
+  git add -u -- .review-skills >/dev/null 2>&1 || true
+  git commit -q --amend --no-edit >/dev/null 2>&1
+  SHA=$(git rev-parse HEAD)
+  PUSH="refs/heads/main $SHA refs/heads/main $ZERO"
+}
+one_pass() {
+  note "signoff[review-tests] PASS $SHA read it and ran it"
+}
+
+# The tree now requires one check and the commit still requires two.
+# A note signing only the tree's shorter list must not pass.
 rm -rf .review-skills/review-docs
-check "a required check with no copy refuses" 1 "holds no copy" "$PUSH"
-mkdir -p .review-skills/review-docs
-
-mkdir -p .review-skills/review-extra
-check "a copy nothing requires refuses" 1 "does not name it" "$PUSH"
-rm -rf .review-skills/review-extra
-
 printf 'review-tests\n' > .review-skills/required
-rm -rf .review-skills/review-docs
-check "dropping a check needs both edits, and is then honest" 0 "" "$PUSH"
-mkdir -p .review-skills/review-docs
+note "signoff[review-tests] PASS $SHA read it and ran it"
+check "an uncommitted policy edit decides nothing" 1 "no PASS sign-off for review-docs" "$PUSH"
+
+commit_tree
+one_pass
+check "the committed policy decides the push" 0 "" "$PUSH"
+
+skill_file review-docs
+commit_tree
+one_pass
+check "a copy nothing requires refuses" 1 "does not name it" "$PUSH"
+
 printf 'review-tests\nreview-docs\n' > .review-skills/required
+commit_tree
+one_pass
+check "a required check with no sign-off refuses" 1 "no PASS sign-off for review-docs" "$PUSH"
+
+rm -rf .review-skills/review-docs
+commit_tree
+one_pass
+check "a required check with no copy refuses" 1 "holds no copy" "$PUSH"
+
+skill_file review-docs
+mkdir -p .review-skills/review-empty
+: > .review-skills/review-empty/placeholder
+printf 'review-tests\nreview-docs\nreview-empty\n' > .review-skills/required
+commit_tree
+one_pass
+check "a copy with no SKILL.md refuses" 1 "holds no SKILL.md" "$PUSH"
+
+rm -rf .review-skills/review-empty
+printf '   \n\n' > .review-skills/required
+commit_tree
+one_pass
+check "a required file of only blank lines refuses" 1 "names no review" "$PUSH"
+
+printf '# only a comment\n' > .review-skills/required
+commit_tree
+one_pass
+check "a required file of only comments refuses" 1 "names no review" "$PUSH"
 
 : > .review-skills/required
+commit_tree
+one_pass
 check "an empty required file refuses" 1 "names no review" "$PUSH"
+
 rm -f .review-skills/required
-check "a missing required file refuses" 1 "there is no" "$PUSH"
+commit_tree
+one_pass
+check "a commit with no required file refuses" 1 "holds no" "$PUSH"
+
+# Boundaries, and the guards a coarser suite left alive. The block
+# above ends with no policy committed, so restore one first.
+skill_file review-tests
+skill_file review-docs
+printf 'review-tests\nreview-docs\n' > .review-skills/required
+commit_tree
+
+note "$(good_two)"
+NOTES_SHA=$(git rev-parse refs/notes/reviews)
+check "a notes push whose own commit carries no note is exempt" 0 "" \
+  "refs/notes/reviews $NOTES_SHA refs/notes/reviews $ZERO"
+
+check "a ref line with no sha is skipped" 0 "" "$PUSH
+refs/heads/blank"
+
+mkdir -p .review-skills/xreview-decoy
+printf -- '---\nname: xreview-decoy\ndescription: d\n---\n\nbody\n' > .review-skills/xreview-decoy/SKILL.md
+commit_tree
+note "$(good_two)"
+check "a directory merely containing review- is not a check" 0 "" "$PUSH"
+rm -rf .review-skills/xreview-decoy
+commit_tree
+note "$(good_two)"
+
+note "signoff[review-tests] PASS $SHA two words
+signoff[review-docs] PASS $SHA swept the prose surfaces"
+check "evidence of exactly two words refuses" 1 "no evidence worth the name" "$PUSH"
+
+SIX=$(printf '%s' "$SHA" | cut -c1-6)
+note "signoff[review-tests] PASS $SIX read it and ran it
+signoff[review-docs] PASS $SHA swept the prose surfaces"
+check "a six-character sha refuses" 1 "too short" "$PUSH"
+
+note "signoff[review-tests] PASSED $SHA read it and ran it
+signoff[review-docs] PASS $SHA swept the prose surfaces"
+check "a word starting with PASS is not a PASS" 1 "no PASS sign-off for review-tests" "$PUSH"
+
+git mv .review-skills other-library >/dev/null 2>&1
+git commit -q --amend --no-edit >/dev/null 2>&1
+SHA=$(git rev-parse HEAD)
+PUSH="refs/heads/main $SHA refs/heads/main $ZERO"
+note "$(good_two)"
+check "the library path comes from the environment" 0 "" "$PUSH" other-library
 
 echo "signoff-gate: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

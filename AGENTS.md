@@ -29,10 +29,16 @@ commit, carrying one PASS line for every review skill in
 `.review-skills/`. `skills/signoff-driver/SKILL.md` states how to
 produce that note.
 
-Both gates run the tests under `scripts/tests/`, and both suites cover
-every guard in both scripts: deleting one turns a test red. The gate's
-tests run it as a program, with a real repository and real notes, so
-its ref loop is covered as well as its checks.
+Both gates run the tests under `scripts/tests/`. The gate's tests run
+it as a program, against a real repository with real notes and real
+commits, so its ref loop and its exemptions are covered as well as its
+checks.
+
+A guard is covered when deleting it turns a test red. Check that before
+claiming it: three rounds of review found guards that no test killed,
+each time after a commit message said otherwise. `scripts/merge-gate.sh`
+and `scripts/commit-gate.sh` have no tests of their own; they wrap the
+covered scripts.
 
 Install the hooks in a fresh clone. This repository uses `gaff`, an
 unpublished tool of the author's, and a plain hook works as well:

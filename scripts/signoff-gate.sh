@@ -30,22 +30,42 @@ fail_out() {
 # names the policy. The library holds the criteria a reviewer reads.
 # Dropping a check needs an edit to both, and a reader sees both in the
 # diff.
+#
+# Both are read from the commit being pushed, never from the working
+# tree. A gate that read the tree would judge a policy that is not in
+# the commit, and an uncommitted edit would decide what a push must
+# carry.
 read_required() {
-  if [ ! -f "$LIBRARY/required" ]; then
-    fail_out "there is no $LIBRARY/required file."
+  sha=$1
+  if ! git cat-file -e "$sha:$LIBRARY/required" 2>/dev/null; then
+    fail_out "commit $sha holds no $LIBRARY/required file."
     fail_out "  List the reviews a change must pass, one name to a line."
     return 1
   fi
-  required=$(grep -v '^[[:space:]]*$' "$LIBRARY/required" 2>/dev/null | grep -v '^#' || true)
+  required=$(git show "$sha:$LIBRARY/required" 2>/dev/null |
+    grep -v '^[[:space:]]*$' | grep -v '^#' || true)
   if [ -z "$required" ]; then
     fail_out "$LIBRARY/required names no review, so this gate would check nothing."
     return 1
   fi
-  present=$(ls "$LIBRARY" 2>/dev/null | grep "^review-" || true)
-  # `required` is a file, not a skill, so a listing never names it.
+
+  # A copy is a directory holding a SKILL.md. An empty file of the
+  # right name would otherwise satisfy the check while a reviewer has
+  # nothing to read.
+  present=""
+  for entry in $(git ls-tree --name-only "$sha:$LIBRARY" 2>/dev/null | grep "^review-" || true); do
+    if git cat-file -e "$sha:$LIBRARY/$entry/SKILL.md" 2>/dev/null; then
+      present="$present$entry
+"
+    else
+      fail_out "$LIBRARY/$entry holds no SKILL.md, so no reviewer can read it."
+      return 1
+    fi
+  done
+
   for name in $required; do
-    if ! printf '%s\n' "$present" | grep -qx "$name"; then
-      fail_out "$name is required and $LIBRARY holds no copy of it."
+    if ! printf '%s' "$present" | grep -qx "$name"; then
+      fail_out "$name is required and commit $sha holds no copy of it."
       return 1
     fi
   done
@@ -63,7 +83,7 @@ check_signoffs() {
   note=$1
   sha=$2
 
-  read_required || return 1
+  read_required "$sha" || return 1
 
   # A FAIL anywhere refuses. A note carrying a FAIL and a later PASS for
   # one skill is the normal shape of a half-finished review.
