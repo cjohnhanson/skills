@@ -62,7 +62,26 @@ code.
    rules for one behavior is a blocker, because a reader cannot tell
    which one is current.
 
-## Worked example
+8. **Read it as a stranger, and hunt session residue.** Take every
+   noun phrase that reads like an established term and ask where a
+   fresh reader learns it. A term the repository never defines is a
+   finding, however natural it reads to the author.
+
+   The common source is the work that produced the text. A correction,
+   a debate, or a passing metaphor from the writing session hardens
+   into vocabulary, and the author cannot see it because they were
+   there. "The trifold gate matrix check" reads as a real thing to the
+   person who coined it that afternoon, and as noise to everyone else.
+   The tell is a definite article in front of a term the document
+   never introduced: "the" says the reader already knows.
+
+   Check invented compounds, capitalized phrases, and any word used in
+   a private sense. Grade it a blocker when the reader must know the
+   term to follow an instruction, and a major otherwise.
+
+## Worked examples
+
+### A rename leaves prose behind
 
 A change renames a skill from `review-driver` to `signoff-driver`.
 
@@ -76,3 +95,23 @@ skill that no longer exists. That is a blocker:
 
     signoff[review-docs] FAIL 83bb8dd blocker: merge-gate.sh still
     names review-driver in its remediation text after the rename
+
+### Session residue reads as vocabulary
+
+Documentation for a config field says the list names "a review skill
+that the repository vendors", and elsewhere refers to "the vendored
+library".
+
+A weak review reads both sentences, follows them, and passes. They
+parse, and the author's intent is recoverable.
+
+The review this skill asks for greps the repository for where "vendor"
+and "vendored library" are defined, and finds nothing. The term
+arrived from a conversation about how the skills are distributed. A
+reader who was not in that conversation meets "the vendored library"
+with a definite article and no antecedent. That is a major, because
+the surrounding instruction still works without the term:
+
+    signoff[review-docs] FAIL 0f00b85 major: "the vendored library" and
+    "vendors" appear as established terms and are defined nowhere in
+    the repository
