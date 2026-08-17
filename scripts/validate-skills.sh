@@ -23,6 +23,13 @@ for dir in skills/*/ ecosystem/*/; do
     note "$f does not open with frontmatter"
     continue
   fi
+  # The frontmatter must close. A range with no closing marker runs to
+  # the end of the file, so a body line spelled `name:` would be read
+  # as frontmatter.
+  if ! awk 'NR > 1 && $0 == "---" { found = 1; exit } END { exit found ? 0 : 1 }' "$f"; then
+    note "$f: the frontmatter never closes."
+    continue
+  fi
   fm=$(sed -n '2,/^---$/p' "$f")
   declared=$(printf '%s\n' "$fm" | sed -n 's/^name: *//p')
   # A description may fold over several lines, so read from the key to

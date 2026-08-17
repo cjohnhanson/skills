@@ -1,0 +1,64 @@
+#!/bin/sh
+# The documented install, run as written.
+#
+# The commands come out of README.md rather than out of this file, so a
+# step dropped from the documentation turns this test red. An install
+# that omits the executable bit is the case this exists for: git then
+# ignores the hook, prints a hint, and the push goes through unreviewed.
+set -e
+here=$(cd "$(dirname "$0")/../.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# Take every indented command line from the install section.
+awk '
+  /^## Use these skills/ { inside = 1; next }
+  /^## / { inside = 0 }
+  inside && /^    [a-z]/ { sub(/^    /, ""); print }
+' "$here/README.md" > "$work/install.sh"
+
+if [ ! -s "$work/install.sh" ]; then
+  echo "readme-install: no install commands found in README.md" >&2
+  exit 1
+fi
+for needed in 'chmod +x' '.git/hooks/pre-push' 'signoff-gate.sh' 'required'; do
+  if ! grep -q -- "$needed" "$work/install.sh"; then
+    echo "readme-install: the install never mentions $needed" >&2
+    exit 1
+  fi
+done
+
+cd "$work"
+git init -q -b main repo
+git init -q --bare remote.git
+cd repo
+git config user.email t@e
+git config user.name t
+git remote add origin ../remote.git
+echo work > app.txt
+git add -- app.txt
+git commit -q -m "a change to review"
+
+# The README writes /path/to/skills; this checkout is that path.
+# The last documented step is a push, shown so a reader watches the
+# gate refuse. Run the install, then take that step as the assertion.
+sed "s#/path/to/skills#$here#g" ../install.sh | grep -v '^git push' > run.sh
+sh run.sh >/dev/null 2>&1
+
+[ -x .git/hooks/pre-push ] || { echo "readme-install: the hook is not executable" >&2; exit 1; }
+
+if git push -q origin main 2>/dev/null; then
+  echo "readme-install: an unreviewed push was accepted" >&2
+  exit 1
+fi
+
+sha=$(git rev-parse HEAD)
+git notes --ref=reviews add -m "signoff[review-tests] PASS $sha mutated a guard and a test went red" HEAD
+git push -q origin refs/notes/reviews >/dev/null 2>&1 || true
+git push -q origin main || { echo "readme-install: a reviewed push was refused" >&2; exit 1; }
+
+git -C ../remote.git rev-parse main >/dev/null || {
+  echo "readme-install: the remote holds no main" >&2
+  exit 1
+}
+echo "readme-install: the documented install refuses an unreviewed push and accepts a reviewed one"
