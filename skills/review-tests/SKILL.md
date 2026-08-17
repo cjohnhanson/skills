@@ -7,6 +7,7 @@ description: >
   running the required reviews before a merge, or when invoked as
   /review-tests. Not for writing tests, and not for judging the code
   itself: review-code covers that.
+license: MIT
 user-invocable: true
 ---
 
@@ -25,11 +26,11 @@ whatever the coverage report says.
 Two additions. Judge coverage against the change's goal, not its diff.
 Read a state-machine suite as a design, not a score.
 
-If `testing-strategy` is installed, load it. Its Framework 7 is this
-mutation method, its coverage fresh-eyes pass covers criterion 2, and
-its tautology list covers criterion 5. This skill differs in making
-mutation mandatory for every new guard rather than periodic, and its
-severity rule wins wherever it applies. If `testing-philosophy` is
+If `testing-strategy` is installed, load it. Its mutation framework is
+this
+method, and its coverage pass covers criterion 2. This skill differs in
+making mutation mandatory for every new guard rather than periodic. Map
+its bands as `signoff-driver` states. If `testing-philosophy` is
 installed, load it for the QA-first stance.
 
 ## Criteria
@@ -64,8 +65,10 @@ installed, load it for the QA-first stance.
    answers these badly is **blocking** for the second and third
    questions and **minor** for the others.
 
-5. **Find the vacuous assertion.** An assertion that fails for a reason
-   other than the one it names passes for the wrong reason. The common
+5. **Find the vacuous assertion.** An assertion failing for a reason
+   other than the one it names passes for the wrong reason. It is
+   **blocking** over a behavior this change adds, and **minor**
+   elsewhere. The common
    shape is a negated command that errors early: `! tool --flag` passes
    when `--flag` does not exist. Run each new assertion against a
    deliberately broken input and confirm it fails for its stated
@@ -77,8 +80,14 @@ installed, load it for the QA-first stance.
    evidence for criterion 2 when a named risk has no test at all.
 
 A change may add more guards than the suite's runtime allows. Say so,
-and sample. Mutate every guard on a path a user reaches, and name the
-guards you left. An unbounded rule that nobody can run is not a rule.
+state the suite's measured runtime, and sample.
+
+Sample by whether a failure would be silent, never by whether a user
+reaches the guard. The guards a user never reaches are the error
+paths, the bounds checks, and the permission checks, and those are
+exactly the ones whose failure passes unnoticed. Mutate every guard
+whose removal would produce a wrong result rather than a crash. Name
+the guards you left and why.
 
 ## How to run the suite
 

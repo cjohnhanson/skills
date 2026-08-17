@@ -1,12 +1,12 @@
 ---
 name: review-usability
 description: >
-  Independent review of whether a newcomer and an agent can use a tool.
-  Runs the tool cold from its help text, measures time to first
-  success, grades refusals and exit codes for programmatic use, and
-  holds one term to one concept. Use when running the required reviews
-  before a merge, or when invoked as /review-usability. Not for judging
-  visual design: design-review covers that.
+  Independent review of whether a newcomer and a program can use a
+  tool. Runs it cold, measures time to first success, and grades
+  refusals, exit codes, and vocabulary. Use when running the required
+  reviews, or when invoked as /review-usability. Not for visual
+  design: design-review covers that.
+license: MIT
 user-invocable: true
 ---
 
@@ -45,16 +45,20 @@ contract another program calls.
 2. **Measure time to first success.** Count the steps from first
    contact to one useful result. Count separately the steps needing
    something the help text did not supply. More than three of that
-   second kind is **blocking**. A tool nobody can start is not usable.
+   second kind is **blocking**, and one to three is **minor**. A tool
+   nobody can start is not usable.
 
    Then judge what the tool says when it acts. Silence on success is a
    convention many tools follow, and it is right where the effect is
-   visible. Silence is **blocking** only where the effect is hidden. A
-   write to a path the user did not name, a partial success, and a
-   no-op that looks like a success are all hidden.
+   visible. Silence is **blocking** where a user cannot confirm what
+   happened without a second command. A write to a path the user did
+   not name, a partial success, a no-op resembling success, and any
+   destructive act are each of that kind. So is a run long enough to
+   resemble a hang.
 
-3. **Grade the surface a program sees.** Is the output parseable
-   without a heuristic? Does every refusal name its cause and its fix?
+3. **Grade the surface a program sees.** Output a caller must guess
+   at, rather than parse, is **blocking**. Is it parseable without a
+   heuristic? Does every refusal name its cause and its fix?
    Is the exit code meaningful and distinct? A program cannot ask a
    follow-up question. A refusal stating only the fault is **blocking**
    where the message names no flag, file, or value to change. It is

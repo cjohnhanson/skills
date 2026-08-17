@@ -1,12 +1,12 @@
 ---
 name: review-docs
 description: >
-  Independent review of every piece of prose a repository ships. Sweeps
-  the whole repository rather than the diff, and judges documentation
-  types, sentence standard, agreement with the code, internal
-  consistency, and terms a fresh reader cannot decode. Use when running
-  the required reviews before a merge, or when invoked as
-  /review-docs. Not for writing documentation: doc-editing covers that.
+  Independent review of every piece of prose a repository ships. Judges
+  documentation types, sentence standard, agreement with the code, and
+  terms a fresh reader cannot decode. Use when running the required
+  reviews, or when invoked as /review-docs. Not for writing
+  documentation: doc-editing covers that.
+license: MIT
 user-invocable: true
 ---
 
@@ -36,7 +36,8 @@ shows.
 If `writing-docs-eval` is installed, load it for the full Diátaxis and
 IBM catalogs; criteria 3 and 6 come from there. If
 `writing-sentence-level` is installed, load it for the sentence tests.
-This skill adds the numeric limits as a countable rule. If `humanizer` is installed, load it for the
+This skill adds the numeric limits as a countable rule. If `humanizer` is
+installed, load it for the
 catalog of AI-writing patterns.
 
 ## Criteria
@@ -107,8 +108,10 @@ catalog of AI-writing patterns.
    a private sense. **Blocking** when the reader must know the term to
    follow an instruction, **minor** otherwise.
 
-   A definite article is the cheapest test. Read each "the X". Ask whether the
-   repository names X, or whether the author named it this afternoon. Name it rather than pointing at it: write
+   A definite article is the cheapest test. Read each "the X". Ask whether
+   the
+   repository names X, or whether the author named it this afternoon. Name
+   it rather than pointing at it: write
    "config layers" where the work called them "the layers".
 
 ## Worked examples

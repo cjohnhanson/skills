@@ -7,6 +7,7 @@ description: >
   fix. Use when running the required reviews before a merge, or when
   invoked as /review-code. Not for judging tests or system structure:
   review-tests and architecture-eval cover those.
+license: MIT
 user-invocable: true
 ---
 
@@ -28,9 +29,9 @@ author can act on. **The Law of Demeter** and **Inappropriate
 Intimacy** for reach through an abstraction.
 
 If `code-review-eval` is installed, load it and run its passes in its
-order: design, correctness, security, SOLID, smells, complexity. Its
-severity rule wins for the findings it covers, including its rule that
-a lint suppression is weighed rather than condemned. If
+order: design, correctness, security, SOLID, smells, complexity. Map
+its four bands as `signoff-driver` states. Keep its rule that a lint
+suppression is weighed rather than condemned. If
 `architecture-eval` is installed, load it when the change moves a
 boundary.
 
@@ -45,9 +46,8 @@ boundary.
 2. **Name each violation by its standard name.** Say "feature envy",
    "primitive obsession", "shotgun surgery", or which SOLID principle
    broke. A named defect is arguable and fixable. "This feels wrong" is
-   neither. Grade the defect itself. It is **blocking** when a
-   user meets it on a normal path. It is **minor** when only a reader
-   of the code does.
+   neither. Grade the defect by reach, as `signoff-driver`
+   states.
 
 3. **Judge reach through abstractions.** Does a type expose its
    internals? Does a caller walk a chain to touch what is behind an

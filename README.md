@@ -32,7 +32,8 @@ names another commit, or holds no evidence.
 
 ## Use these skills
 
-Vendor them with almanac, which pins each skill to a commit and a hash:
+Copy them into a repository with `almanac`, a tool that records each
+skill's commit and hash so a criterion cannot change under you:
 
     almanac init --library .review-skills
     almanac add git:https://github.com/cjohnhanson/skills --path skills/review-tests --accept

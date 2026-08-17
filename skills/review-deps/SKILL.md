@@ -1,13 +1,11 @@
 ---
 name: review-deps
 description: >
-  Independent review of dependencies and reinvented wheels. Judges
-  whether a new library is the consensus choice, whether hand-written
-  code replaces a standard facility, whether the change adds a
-  dependency on an external program against a repository's stated rule,
-  and whether a fresh install works. Use when running the required
-  reviews before a merge, or when invoked as /review-deps. Not for
-  judging how a dependency is called: review-code covers that.
+  Independent review of dependencies. Judges the consensus choice, the
+  reinvented wheel, advisories, licences, and a fresh install. Use when
+  running the required reviews, or when invoked as /review-deps. Not
+  for how a dependency is called: review-code covers that.
+license: MIT
 user-invocable: true
 ---
 
@@ -30,8 +28,8 @@ reimplements a solved problem carries the bugs the solved version
 already fixed. The second is a consensus test, judged from evidence
 rather than reputation.
 
-If `library-first-eval` is installed, load it; criterion 2 is its
-audit, and its severity rule wins there.
+If `library-first-eval` is installed, load it. Criterion 2 is its
+audit. Map its bands as `signoff-driver` states.
 
 ## Criteria
 
@@ -39,13 +37,15 @@ audit, and its severity rule wins there.
    questions. Is it maintained, judged by commit history rather than
    by its README? Is it widely used, judged by a count the ecosystem
    publishes: downloads, dependents, or stars? Is it what practitioners
-   in this language reach for? A niche choice where a consensus one exists is
+   in this language reach for? A niche choice where a consensus one exists
+   is
    **minor** when the niche one is maintained and **blocking** when it
    is not. Name the consensus alternative either way.
 
 2. **Find the reinvented wheel.** Read the change for code that solves a
    solved problem by hand. A parser, a retry loop, a path normalizer,
-   and a date format are the common ones. Name the standard-library facility or the
+   and a date format are the common ones. Name the standard-library
+   facility or the
    widely used library that replaces it. **Blocking** for a
    hand-rolled parser of a real format, because such a parser accepts
    input it should reject. **Minor** for a short helper.
@@ -56,7 +56,8 @@ audit, and its severity rule wins there.
    agent-instruction file, in its contributing guide, or in a test
    that enforces it. An agent-instruction file is the file a coding
    agent reads on entering a repository: AGENTS.md, CLAUDE.md, or the
-   equivalent the repository names. Where it does, a new call against the rule is
+   equivalent the repository names. Where it does, a new call against the
+   rule is
    **blocking**. Where a
    repository states no such rule, judge only whether the new
    requirement is documented for installers: an undocumented one is
@@ -72,11 +73,23 @@ audit, and its severity rule wins there.
    **blocking** when this change walks through it. Name the gap in the
    test, not only the spawn.
 
-5. **Walk a fresh install.** Follow the repository's own install
+5. **Check advisories and the licence.** Look each dependency version
+   up with the ecosystem's audit tool: `cargo audit`, `pip-audit`,
+   `npm audit`, or the equivalent. Say which tool you ran. An advisory
+   affecting the version in use is **blocking**, and stays blocking
+   unless you show the affected path is unreachable and say how. Check
+   the licence against the repository's own: a copyleft dependency in
+   a permissive project is **blocking**.
+
+   This criterion owns every dependency fact, and `review-security`
+   defers to it, so one weak dependency yields one finding.
+
+6. **Walk a fresh install.** Follow the repository's own install
    instructions on a clean machine, or reason step by step where you
    cannot. Name every step needing something the install does
    not carry. A toolchain, a hand-written config file, an environment
-   variable, and a program on the path each count. A missing step is **blocking** when
+   variable, and a program on the path each count. A missing step is
+   **blocking** when
    the tool fails without it, and **minor** when it degrades.
 
 ## Worked examples

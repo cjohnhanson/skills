@@ -2,12 +2,11 @@
 name: signoff-driver
 description: >
   Run the independent reviews a merge requires, and record the sign-off
-  a merge gate reads. Covers which reviews are required, how to spawn
-  one fresh agent for each, the sign-off line, the severity rule, the
-  not-applicable case, and the push order. Use before pushing a change
-  to a repository that requires reviews, when a merge gate refuses a
-  push for a missing sign-off, or when invoked as /signoff-driver. Not
-  for performing a review: each review skill carries its own criteria.
+  a gate reads. Covers the required list, spawning one fresh agent for
+  each, the sign-off line, severity, and the push order. Use before a
+  push, after a gate refuses one, or when invoked as /signoff-driver.
+  Not for performing a review: each skill carries its criteria.
+license: MIT
 user-invocable: true
 ---
 
@@ -23,8 +22,15 @@ those reviews and how to record them.
 - **Review skill**: a skill holding the criteria for one check. Its
   directory name starts with `review-`.
 - **Review library**: the directory in the repository holding copies of
-  those skills, by convention `.review-skills/`. Copies are pinned to a
-  commit, so a criterion cannot change under a repository silently.
+  those skills, by convention `.review-skills/`. A consuming repository
+  pins each copy to a commit, so a criterion cannot change under it
+  silently. This repository is its own source, so its library is a link
+  to the live directory and carries no pin.
+- **almanac**: the tool that copies a skill into a review library and
+  records its commit and hash. `almanac sync --check` reports a copy
+  that drifted.
+- **gaff**: the tool that runs a repository's checks from its git
+  hooks. `gaff reviews` prints the required list.
 - **Merge gate**: the script a repository runs before a push. It reads
   the sign-off record and refuses a push that is short one.
 - **Sign-off record**: a git note on the pushed commit, under the
@@ -39,6 +45,22 @@ names, one to a line. Otherwise read the repository's documented list.
 Every required name must have a copy in the review library, and every
 copy must be required. A gate that checks both directions stops a
 commit from dropping a check with one edit.
+
+## Before any review runs
+
+Check three things yourself. A reviewer's time is wasted on a change
+that cannot ship, and a PASS on a broken change is worse than no
+review.
+
+1. The change builds.
+2. The test suite passes.
+3. No review reports a secret. Run the secret scan `review-security`
+   names before spawning anything else. A committed credential cannot
+   be fixed by editing the branch: it needs rotation and a rewritten
+   history, which changes the commit every other reviewer judged.
+
+Where any of the three fails, fix it first. Record none of it as a
+sign-off: these are preconditions, not reviews.
 
 ## Run the reviews
 
@@ -55,10 +77,17 @@ commit from dropping a check with one edit.
    reviewer judged, so an earlier PASS no longer describes the code
    being merged.
 
-   Re-run every check when a fix changes code. Re-run only the check
-   that failed when a fix changes prose alone, or when it changes a
-   file no other check reads. Say in the note which checks you re-ran
-   and why, so a reader can see what the last PASS covered.
+   Re-run every check by default. Re-run only the failed check when
+   the fix changes prose that nothing executes and nothing states a
+   rule: a comment, a paragraph of a guide, a heading.
+
+   Four kinds of prose are not that, and a fix touching them re-runs
+   everything: an error message, help text, an agent-instruction file,
+   and any document stating a rule another check reads. A rule deleted
+   from a document turns a failing check into a passing one, and that
+   is the hole this clause closes.
+
+   Say in the note which checks you re-ran and why.
 
 ## Severity
 
@@ -79,15 +108,29 @@ gate can act on the difference.
 A deeper skill usually grades in three or four bands. Map its bands to
 these two rather than adopting them:
 
-- Its top band, however named — blocker, blocking, blocks shipping —
-  is **blocking**.
-- Its lowest band — suggestion, note, cosmetic — is **minor**.
-- A middle band — major, should fix, degrades quality — splits. It is
-  **blocking** when a user meets the defect on a normal path. It is
-  **minor** when only a reader of the code meets it.
+A deeper skill is one a review skill names under its own Method
+section: `code-review-eval`, `qa-cli`, `testing-strategy`, and the
+rest. Map its bands like this, whether it carries three or four:
+
+- Its top band — blocker, blocking, blocks shipping — is **blocking**.
+- Its lowest band — note, suggestion, cosmetic — is **minor**.
+- Any band between them splits on one question: **does the defect
+  reach anything outside the source file?** A wrong result, a crash, a
+  leak, a refusal a caller cannot act on, and a documented behavior
+  that is false all reach outside, and are **blocking**. A defect a
+  reader of the code meets and a user never does is **minor**.
+- A label that names a kind of finding rather than a severity, such as
+  `qa-cli`'s Missing, carries no band. Grade the finding itself by the
+  question above.
+
+Reach, not audience. An earlier form of this rule asked whether "a
+user" meets the defect, and this set has two users: a person and a
+calling program. A reliability defect reached a program on every run
+and a person once a month, and the rule gave two answers.
 
 Map, and do not import. Three bands here would restore the argument
-about labels that two bands removed.
+about labels that two bands removed. Where a review skill says a
+deeper skill's rule wins, this mapping is what winning means.
 
 ## When a check does not apply
 

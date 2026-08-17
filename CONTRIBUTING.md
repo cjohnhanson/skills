@@ -10,13 +10,13 @@
 
 ## Change a review criterion
 
-A criterion is a standard that six repositories enforce, so a change to
-one changes what every consuming repository demands. State in the
+A criterion is a standard every consuming repository enforces, so a
+change to one changes what all of them demand. State in the
 commit message which check changes and why.
 
-Consuming repositories pin each skill to a commit. A change reaches
-them when each one re-pins with `almanac add`, and that re-pin is
-reviewed like any other change.
+A consuming repository records each skill's commit. A change reaches
+it when it re-copies with `almanac add`, and that is reviewed like any
+other change.
 
 ## Push a change
 
