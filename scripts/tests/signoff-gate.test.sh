@@ -72,24 +72,24 @@ refs/heads/other 1111111111111111111111111111111111111111 refs/heads/other $ZERO
 note ""
 check "no note at all refuses" 1 "no PASS sign-off for review-tests" "$PUSH"
 
-note "signoff[review-tests] PASS $SHA fine"
+note "signoff[review-tests] PASS $SHA read it and ran it"
 check "a missing sign-off refuses, and names the skill" 1 "no PASS sign-off for review-docs" "$PUSH"
 
 note "$GOOD
-signoff[review-a11y] FAIL $SHA blocking: a defect"
+signoff[review-a11y] FAIL $SHA blocking: a defect was found here"
 check "a FAIL whose name holds a digit refuses" 1 "carries a FAIL" "$PUSH"
 
-note "signoff[review-tests] PASS deadbee1111111111111111111111111111111111 x
-signoff[review-docs] PASS $SHA y"
+note "signoff[review-tests] PASS deadbee1111111111111111111111111111111111 read it and ran it
+signoff[review-docs] PASS $SHA swept the prose surfaces"
 check "a sign-off naming another commit refuses" 1 "the pushed tip is" "$PUSH"
 
 SHORT=$(printf '%s' "$SHA" | cut -c1-7)
-note "signoff[review-tests] PASS $SHORT x
-signoff[review-docs] PASS $SHORT y"
+note "signoff[review-tests] PASS $SHORT read it and ran it
+signoff[review-docs] PASS $SHORT swept the prose surfaces"
 check "a short sha naming this commit passes" 0 "" "$PUSH"
 
-note "signoff[review-tests] PASS $(printf '%s' "$SHA" | cut -c1-4) x
-signoff[review-docs] PASS $SHA y"
+note "signoff[review-tests] PASS $(printf '%s' "$SHA" | cut -c1-4) read it and ran it
+signoff[review-docs] PASS $SHA swept the prose surfaces"
 check "a sha too short to identify a commit refuses" 1 "too short" "$PUSH"
 
 note "$GOOD
@@ -97,11 +97,19 @@ signoff[review-tests] PASS $SHA again"
 check "two lines for one skill refuse" 1 "one review, one line" "$PUSH"
 
 note "signoff[review-tests] PASS $SHA   
-signoff[review-docs] PASS $SHA y"
-check "evidence of only whitespace refuses" 1 "carries no evidence" "$PUSH"
+signoff[review-docs] PASS $SHA swept the prose surfaces"
+check "evidence of only whitespace refuses" 1 "no evidence worth the name" "$PUSH"
+
+note "signoff[review-tests] PASS $SHA -
+signoff[review-docs] PASS $SHA swept the prose surfaces"
+check "evidence of one character refuses" 1 "no evidence worth the name" "$PUSH"
+
+note "signoff[review-tests] PASS $SHA fine
+signoff[review-docs] PASS $SHA ok"
+check "evidence of one word refuses" 1 "no evidence worth the name" "$PUSH"
 
 note "the skill says to write signoff[review-tests] PASS $SHA evidence
-signoff[review-docs] PASS $SHA y"
+signoff[review-docs] PASS $SHA swept the prose surfaces"
 check "prose quoting the contract does not pass" 1 "no PASS sign-off for review-tests" "$PUSH"
 
 note "$GOOD"

@@ -178,7 +178,8 @@ Each reviewer emits exactly one line, at the start of a line:
 
 The sha is the commit the reviewer judged. A short form is fine, and
 seven characters is the shortest a gate accepts. Evidence states what the
-reviewer did, not that it went well. "Read the diff" is not evidence.
+reviewer did, not that it went well. "Read the diff" is not evidence,
+and a gate refuses fewer than three words.
 
 A PASS worth trusting:
 

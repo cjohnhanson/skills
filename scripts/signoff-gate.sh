@@ -96,9 +96,14 @@ check_signoffs() {
       fail_out "the $name sign-off names $got, too short to identify a commit."
       return 1
     fi
-    evidence=$(printf '%s\n' "$line" | cut -d' ' -f4- | tr -d '[:space:]')
-    if [ -z "$evidence" ]; then
-      fail_out "the $name sign-off carries no evidence."
+    # Evidence cannot be judged by a script. A floor can be: a review
+    # that says what it did takes more than a word or two, and a single
+    # character is a rubber stamp with a keystroke behind it.
+    evidence=$(printf '%s\n' "$line" | cut -d' ' -f4-)
+    ev_words=$(printf '%s' "$evidence" | wc -w | tr -d ' ')
+    if [ "$ev_words" -lt 3 ]; then
+      fail_out "the $name sign-off carries no evidence worth the name."
+      fail_out "  Say what the review did, not that it went well."
       return 1
     fi
   done
