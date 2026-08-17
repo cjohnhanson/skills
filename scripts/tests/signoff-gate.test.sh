@@ -8,6 +8,13 @@ here=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
+
+# The gate reads SIGNOFF_LIBRARY. A value inherited from the caller
+# would point these tests at a library they did not build, so the tests
+# name their own and never take the caller's.
+SIGNOFF_LIBRARY=.review-skills
+export SIGNOFF_LIBRARY
+
 git init -q -b main .
 git config user.email t@e
 git config user.name t
