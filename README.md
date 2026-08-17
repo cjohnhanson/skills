@@ -26,7 +26,8 @@ The reviewer emits one line:
 
 A repository records those lines in a git note on the pushed tip. Its
 merge gate refuses a push whose note is short a line, carries a FAIL,
-names another commit, or holds no evidence.
+names another commit, holds two lines for one review, or holds no
+evidence.
 
 `skills/signoff-driver/SKILL.md` states the whole procedure.
 
@@ -54,7 +55,7 @@ the refusal:
 
     git push origin main
 
-The gate needs nothing but a POSIX shell and git.
+The gate needs a POSIX shell, git, and `mktemp`.
 
 `.review-skills/required` names the checks, one to a line, and
 `.review-skills/` holds their criteria. The gate refuses when the two

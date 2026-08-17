@@ -87,5 +87,13 @@ mkdir -p skills/unclosed
 printf -- '---\nname: unclosed\ndescription: d\n\nbody line\nname: fake\n' > skills/unclosed/SKILL.md
 check "frontmatter that never closes refuses" 1 "never closes" ""
 
+mkdir -p skills/ghost
+printf -- '---\n---\n\nname: review-ghost\ndescription: a body line that looks like frontmatter\n\nbody\n' > skills/ghost/SKILL.md
+check "empty frontmatter does not read the body as frontmatter" 1 "declares no name" ""
+
+mkdir -p skills/rule
+printf -- '---\nname: rule\ndescription: d\n---\n\nbody\n\n---\n\nmore\n' > skills/rule/SKILL.md
+check "a horizontal rule in the body does not end the frontmatter" 0 "" ""
+
 echo "validate-skills: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

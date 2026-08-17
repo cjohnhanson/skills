@@ -389,5 +389,15 @@ commit_tree
 note "$(good_two)"
 check "a whole skill passes again" 0 "" "$PUSH"
 
+printf 'review-tests\nreview--odd\n' > .review-skills/required
+commit_tree
+note "$(good_two)"
+check "a name with two hyphens refuses" 1 "not a legal review name" "$PUSH"
+
+printf 'review-tests\nreview-docs\n' > .review-skills/required
+commit_tree
+note "$(good_two)"
+check "the policy is legal again" 0 "" "$PUSH"
+
 echo "signoff-gate: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

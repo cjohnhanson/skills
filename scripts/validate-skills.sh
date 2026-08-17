@@ -23,20 +23,23 @@ for dir in skills/*/ ecosystem/*/; do
     note "$f does not open with frontmatter"
     continue
   fi
-  # The frontmatter must close. A range with no closing marker runs to
-  # the end of the file, so a body line spelled `name:` would be read
-  # as frontmatter.
-  if ! awk 'NR > 1 && $0 == "---" { found = 1; exit } END { exit found ? 0 : 1 }' "$f"; then
+  # Read the frontmatter in one pass, stopping at the closing marker.
+  # A sed range re-searches for its end address from the line after the
+  # start, so a marker on line 2 ran the range to the end of the file
+  # and the body was read as frontmatter.
+  fm=$(awk '
+    NR == 1 { next }   # the opening marker, already checked above
+    $0 == "---" { closed = 1; exit }
+    { print }
+    END { exit closed ? 0 : 1 }
+  ' "$f") || {
     note "$f: the frontmatter never closes."
     continue
-  fi
-  fm=$(sed -n '2,/^---$/p' "$f")
+  }
   declared=$(printf '%s\n' "$fm" | sed -n 's/^name: *//p')
   # A description may fold over several lines, so read from the key to
-  # the next key or to the closing marker. A range that ran past the
-  # marker read `---` as content, and an empty description passed.
+  # the next key.
   desc=$(printf '%s\n' "$fm" | awk '
-    /^---$/ { inside = 0 }
     inside && /^[a-z][a-z-]*:/ { inside = 0 }
     inside { print }
     /^description:/ { inside = 1; sub(/^description: *>?-?/, ""); print }
