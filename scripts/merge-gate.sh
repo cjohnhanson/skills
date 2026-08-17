@@ -31,13 +31,23 @@ check_signoffs() {
   # nothing.
   required=$(gaff reviews) || {
     echo "merge-gate: gaff could not read the required reviews." >&2
+    echo "  A repo that states no policy must not merge as though none is required." >&2
     return 1
   }
   vendored=$(ls "$library" 2>/dev/null | grep '^review-' || true)
 
+  # An empty list is an author's stated choice, and gaff already
+  # separated it from an absent one: an absent policy exits nonzero
+  # above. A repo that requires no review must still carry no review
+  # skill, or the two sources disagree.
   if [ -z "$required" ]; then
-    echo "merge-gate: no reviews declared. A repo with no required review gates nothing." >&2
-    return 1
+    if [ -n "$vendored" ]; then
+      echo "merge-gate: no review is required, and the library still holds:" >&2
+      printf '%s\n' "$vendored" | sed 's/^/    /' >&2
+      echo "  Require them in .gaff/gaff.yml, or remove them." >&2
+      return 1
+    fi
+    return 0
   fi
 
   for name in $required; do
