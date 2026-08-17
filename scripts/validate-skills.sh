@@ -1,32 +1,58 @@
 #!/bin/sh
-# The spec check. Every skill directory holds a SKILL.md, its
-# frontmatter carries a name and a description, and the name equals the
-# directory name. The spec makes that last rule load-bearing: a
-# consumer finds a skill by its directory.
+# The spec check, from https://agentskills.io/specification.
+#
+# A skill is a directory holding a SKILL.md. Its frontmatter carries a
+# name and a description. The name rules are load-bearing: a consumer
+# finds a skill by its directory, and a name that disagrees with the
+# directory cannot be found.
 set -e
 fail=0
+note() {
+  echo "validate: $1" >&2
+  fail=1
+}
 for dir in skills/*/ ecosystem/*/; do
   [ -d "$dir" ] || continue
   name=$(basename "$dir")
   f="${dir}SKILL.md"
   if [ ! -f "$f" ]; then
-    echo "validate: $dir holds no SKILL.md" >&2
-    fail=1
+    note "$dir holds no SKILL.md"
     continue
   fi
-  head -1 "$f" | grep -qx -- '---' || {
-    echo "validate: $f does not open with frontmatter" >&2
-    fail=1
+  if ! head -1 "$f" | grep -qx -- '---'; then
+    note "$f does not open with frontmatter"
     continue
-  }
+  fi
   fm=$(sed -n '2,/^---$/p' "$f")
   declared=$(printf '%s\n' "$fm" | sed -n 's/^name: *//p')
-  desc=$(printf '%s\n' "$fm" | sed -n 's/^description: *//p')
-  [ -n "$declared" ] || { echo "validate: $f declares no name" >&2; fail=1; }
-  [ -n "$desc" ] || { echo "validate: $f declares no description" >&2; fail=1; }
-  if [ -n "$declared" ] && [ "$declared" != "$name" ]; then
-    echo "validate: $f declares '$declared' and its directory is '$name'" >&2
-    fail=1
+  # A description may fold over several lines, so read from the key to
+  # the next key or to the closing marker. A range that ran past the
+  # marker read `---` as content, and an empty description passed.
+  desc=$(printf '%s\n' "$fm" | awk '
+    /^---$/ { inside = 0 }
+    inside && /^[a-z][a-z-]*:/ { inside = 0 }
+    inside { print }
+    /^description:/ { inside = 1; sub(/^description: *>?-?/, ""); print }
+  ')
+
+  if [ -z "$declared" ]; then
+    note "$f declares no name"
+  else
+    [ "$declared" = "$name" ] || note "$f declares '$declared' and its directory is '$name'"
+    [ "${#declared}" -le 64 ] || note "$f: the name runs past 64 characters"
+    printf '%s' "$declared" | grep -qE '^[a-z0-9](-?[a-z0-9])*$' ||
+      note "$f: the name '$declared' must hold lowercase letters, digits, and single hyphens, and must not open or close with one"
+  fi
+
+  if [ -z "$(printf '%s' "$desc" | tr -d '[:space:]')" ]; then
+    note "$f declares no description"
+  elif [ "${#desc}" -gt 1024 ]; then
+    note "$f: the description runs past 1024 characters"
+  fi
+
+  lines=$(grep -c '' "$f")
+  if [ "$lines" -gt 500 ]; then
+    note "$f runs $lines lines. The spec asks for under 500; move detail into references/."
   fi
 done
 [ "$fail" -eq 0 ] && echo "validate: ok"
