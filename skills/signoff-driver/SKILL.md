@@ -1,51 +1,97 @@
 ---
 name: signoff-driver
-description: Run the required independent reviews and record the sign-off that the merge gate demands.
+description: >
+  Run the independent reviews a merge requires, and record the sign-off
+  the merge gate reads. Covers which reviews are required, how to spawn
+  one fresh agent for each, the sign-off line format, the severity rule,
+  and the push order. Use when preparing to push a change to a
+  repository that declares `reviews:` in .gaff/gaff.yml, or when a merge
+  gate refused a push for a missing sign-off. Not for doing a review:
+  each review skill states its own criteria.
+user-invocable: true
 ---
 
-A merge needs one PASS from every required review skill. Each review
-runs in its own fresh agent, and the merge gate reads the record.
+# Sign-off driver
+
+A merge needs one independent review for each check the repository
+requires. Independent means the reviewer did not write the change and
+carries none of the author's context. This skill states how to run
+those reviews and how to record them.
 
 ## The required set
 
-The `reviews:` block in `.gaff/gaff.yml` names the required skills. The
-vendored library holds their bodies. The gate refuses when the two
-disagree, so a commit cannot drop a check with one edit.
+`gaff reviews` prints the required checks, one name to a line, in
+declaration order. Read the list from that command. A gate that parses
+`.gaff/gaff.yml` by hand fails open, because an unmatched line yields
+an empty list and an empty list demands nothing.
+
+Each name is a review skill that the repository vendors under
+`.review-skills/`. The gate refuses when the declared list and the
+vendored library disagree, so a commit cannot drop a check with one
+edit.
 
 ## Run the reviews
 
 1. Read the required list.
-2. Spawn one fresh-context agent for each required skill.
-3. Give each agent three things: the vendored SKILL.md body, the diff,
-   and the repository paths. Give it nothing from your own thread.
+2. Spawn one fresh-context agent for each name. Run them together; they
+   do not depend on each other.
+3. Give each agent three things: the body of its vendored SKILL.md, the
+   diff, and the repository paths. Give it nothing from your own
+   thread. A reviewer that inherits your reasoning inherits your blind
+   spot, which is the whole reason the review is separate.
 4. Collect the sign-off line that each agent returns.
-5. Fix every FAIL.
+5. Fix every blocker and every major.
 6. Run every check again against the final tip. A fix changes the diff
-   that each reviewer judged, so an earlier PASS no longer holds.
+   that each reviewer judged, so an earlier PASS no longer describes
+   the code being merged.
 
-## The sign-off contract
+## Severity, and what fails
+
+A reviewer grades each finding.
+
+- **blocker**: the change is wrong, unsafe, or breaks a stated rule.
+- **major**: the change works and violates a standard the repository
+  holds.
+- **minor**: worth saying, and not worth blocking.
+
+A verdict is FAIL when the review found any blocker or major. Minors
+are reported in the evidence and do not block. A rule that blocked on
+minors would teach reviewers to grade real findings as minor to let a
+change through, which defeats the review.
+
+## The sign-off line
 
 Each reviewer emits exactly one line, at the start of a line:
 
     signoff[<skill-name>] PASS <tip-sha> <evidence in one sentence>
     signoff[<skill-name>] FAIL <tip-sha> <the defect, named>
 
-A PASS needs every criterion met. If one criterion fails, the verdict
-is FAIL. Do not soften a finding. Do not pass a change because it is
-small, because it is a prototype, or because the tool is personal.
+The sha is the tip the reviewer judged. Evidence states what the
+reviewer did, not that it went well. "Read the diff" is not evidence.
+
+Worked example, a PASS worth trusting:
+
+    signoff[review-tests] PASS 4f1c2ab removed the uid boundary in
+    walk_up and the escape test went red; every new behavior maps to a
+    named test
+
+Worked example, the same review as a FAIL:
+
+    signoff[review-tests] FAIL 4f1c2ab blocker: the config fallback has
+    no test, and removing the fallback leaves the suite green
 
 ## Record and push
 
-Write one git note that holds every sign-off line:
+Write one note holding every sign-off line:
 
     git notes --ref=reviews add -m "<the lines>" <tip-sha>
 
-Push the notes ref before the branch, because the gate workflow fetches
-the notes when the run starts:
+Push the notes ref before the branch. The gate workflow fetches notes
+when the run starts, so a note pushed later is not there to read:
 
     git push origin refs/notes/reviews <branch>
 
-Wait for the gate run to pass. Then push the same sha to main.
+Wait for the gate run to pass. Then push the same sha to the trunk.
 
 ## What the gate refuses
 
