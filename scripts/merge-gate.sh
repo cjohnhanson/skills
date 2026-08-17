@@ -100,7 +100,7 @@ printf '%s\n' "$gate_refs" | while read -r _local_ref local_sha remote_ref _remo
     echo "  Run the required reviews, then record them on $commit_sha:" >&2
     echo "    git notes --ref=reviews add -m 'signoff[<skill>] PASS $commit_sha <evidence>' $commit_sha" >&2
     echo "  One line for each skill in the reviews: block of .gaff/gaff.yml." >&2
-    echo "  The review-driver skill states the whole procedure." >&2
+    echo "  The signoff-driver skill states the whole procedure." >&2
     exit 1
   fi
 done
