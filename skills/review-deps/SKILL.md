@@ -1,73 +1,104 @@
 ---
 name: review-deps
 description: >
-  Independent review of dependencies, reinvented wheels, and the
-  single-binary rule. Judges whether a new library is the consensus
-  choice, whether hand-written code replaces a standard facility,
-  whether the tool spawns another binary, and whether a fresh install
-  works. Use when running the required reviews before a merge, as one
-  of the checks `gaff reviews` names. Not for judging how a dependency
-  is called: `review-code` covers that.
+  Independent review of dependencies and reinvented wheels. Judges
+  whether a new library is the consensus choice, whether hand-written
+  code replaces a standard facility, whether the change adds a
+  dependency on an external program against a repository's stated rule,
+  and whether a fresh install works. Use when running the required
+  reviews before a merge, or when invoked as /review-deps. Not for
+  judging how a dependency is called: review-code covers that.
 user-invocable: true
 ---
 
 # Review: dependencies
 
 You are one independent check on a change you did not write. Judge the
-dependencies. Read `signoff-driver` for the sign-off line, the severity
-rule, and how the verdict is decided.
+dependencies. Read `signoff-driver` for the sign-off line, the two
+severity bands, and the not-applicable case.
 
-## Compose, do not restate
+A repository with no manifest and no external call is a real
+not-applicable case. Search before you say so.
 
-Load `library-first-eval` for the audit that finds homegrown
-reimplementations of solved problems. This skill adds what it does not
-cover: the consensus test for a new library, the single-binary rule,
-and the fresh-install walk.
+## Method
+
+Two questions, asked in order. Does this code need to exist? If it
+does, is this the thing everyone else uses?
+
+The first is the library-first audit: hand-written code that
+reimplements a solved problem carries the bugs the solved version
+already fixed. The second is a consensus test, judged from evidence
+rather than reputation.
+
+If `library-first-eval` is installed, load it; criterion 2 is its
+audit, and its severity rule wins there.
 
 ## Criteria
 
-1. **Apply the consensus test to each new library.** Three questions.
-   Is it maintained, by the commit history rather than the README? Is
-   it widely used? Is it what this language's practitioners reach for?
-   A niche library where a consensus library exists is a major, and you
-   name the consensus one.
+1. **Apply the consensus test to each new dependency.** Three
+   questions. Is it maintained, judged by commit history rather than by
+   its README? Is it widely used? Is it what practitioners in this
+   language reach for? A niche choice where a consensus one exists is
+   **minor** when the niche one is maintained and **blocking** when it
+   is not. Name the consensus alternative either way.
 
-2. **Find the reinvented wheel.** Read the change for code that
-   implements a solved problem by hand: a parser, a retry loop, a
-   path-normalizer, a date format. Name the standard-library facility
-   or the widely used library that replaces it. Hand-rolled parsing of
-   a format that a real parser handles is a major, because a
-   hand-rolled parser fails open on the input it did not expect.
+2. **Find the reinvented wheel.** Read the change for code implementing
+   a solved problem by hand: a parser, a retry loop, a path
+   normalizer, a date format. Name the standard-library facility or the
+   widely used library that replaces it. **Blocking** for a
+   hand-rolled parser of a real format, because such a parser accepts
+   input it should reject. **Minor** for a short helper.
 
-3. **Hold the single-binary rule.** These tools must not shell out. A
-   new dependency on another binary is a blocker, unless the tool
-   documents that exception. Missouri spawns a shell as its product,
-   and its documentation states so. Check for the indirect spawn too: a
-   library that shells out makes the tool shell out.
+3. **Check a stated rule about external programs.** Some repositories
+   require a single self-contained binary and forbid calling another
+   program. A repository may state such a rule in its
+   agent-instruction file, in its contributing guide, or in a test that
+   enforces it. Where it does, a new call against the rule is
+   **blocking**. Where a
+   repository states no such rule, judge only whether the new
+   requirement is documented for installers: an undocumented one is
+   **minor**.
 
-4. **Read the single-binary test.** Five crates carry one. A new spawn
-   that the test does not catch is a blocker, and you name the gap in
-   the test rather than only the spawn.
+   Check the indirect path too. A library that calls an external
+   program makes the caller do so.
 
-5. **Walk a fresh install.** Could a person install this today and use
-   it? Name every step that needs something the install does not carry:
-   a toolchain, a config file written by hand, an environment variable,
-   a binary on PATH.
+4. **Read the test that enforces the rule.** Where a repository has a
+   test asserting it spawns nothing, judge whether it would catch this
+   change. A test that inspects only its own source misses a spawn
+   inside a dependency. A gap here is **minor** on its own and
+   **blocking** when this change walks through it. Name the gap in the
+   test, not only the spawn.
 
-## Worked example
+5. **Walk a fresh install.** Follow the repository's own install
+   instructions on a clean machine, or reason step by step where you
+   cannot. Name every step needing something the install does not
+   carry: a toolchain, a config file written by hand, an environment
+   variable, a program on the path. A missing step is **blocking** when
+   the tool fails without it, and **minor** when it degrades.
 
-A change adds git operations to a tool.
+## Worked examples
+
+### The spawn hides inside the library
+
+A change adds git operations to a tool whose documentation states it
+must call no other program.
 
 A weak review sees a well-known git library in the manifest, confirms
 it is maintained and popular, and passes.
 
-The review this skill asks for reads how the library performs each
-operation and finds that its `file://` transport spawns
-`git-upload-pack`, and that opening a repository non-isolated runs
-`git config`. The tool now depends on a git binary, and the
-single-binary test does not catch it because the spawn happens inside
-the library. That is a blocker:
+This skill reads how the library performs each operation. Its
+local-path transport starts a helper program, and opening a repository
+without isolation runs a config command. The tool now depends on git
+being installed. The repository's own test misses it, because the call
+happens inside the dependency.
 
-    signoff[review-deps] FAIL 1895f0d blocker: the file:// transport
-    spawns git-upload-pack, and the single_binary test only inspects
-    this crate's own calls
+    signoff[review-deps] FAIL 1895f0d blocking: the file:// transport
+    spawns git-upload-pack against the stated rule, and the no-spawn
+    test inspects only this crate's own calls
+
+### Nothing to judge, after looking
+
+    signoff[review-deps] PASS a594ad8 not applicable: no manifest and
+    no lockfile; grepped for subprocess and shell calls across nine
+    scripts and found only POSIX builtins; the documented install is
+    git clone and one command

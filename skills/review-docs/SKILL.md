@@ -2,116 +2,133 @@
 name: review-docs
 description: >
   Independent review of every piece of prose a repository ships. Sweeps
-  the whole repository, not the diff, and judges Diataxis coverage,
-  ASD-STE100 compliance, agreement with the code, and internal
-  consistency. Use when running the required reviews before a merge, as
-  one of the checks `gaff reviews` names. Not for writing documentation:
-  `doc-editing` covers that.
+  the whole repository rather than the diff, and judges documentation
+  types, sentence standard, agreement with the code, internal
+  consistency, and terms a fresh reader cannot decode. Use when running
+  the required reviews before a merge, or when invoked as
+  /review-docs. Not for writing documentation: doc-editing covers that.
 user-invocable: true
 ---
 
 # Review: documentation
 
 You are one independent check on a change you did not write. Judge the
-prose. Read `signoff-driver` for the sign-off line, the severity rule,
-and how the verdict is decided.
+prose. Read `signoff-driver` for the sign-off line, the two severity
+bands, and the not-applicable case.
 
-## Compose, do not restate
+## Method
 
-Load `writing-docs-eval` for the Diataxis mode discipline and the IBM
-quality characteristics. Load `writing-sentence-level` for Orwell's and
-Williams's tests at the sentence. Load `humanizer` for the catalog of
-AI-writing patterns. This skill adds what those do not cover: the
-whole-repository sweep, and the rule that prose must agree with the
-code.
+Three named standards carry this skill.
+
+**Diátaxis** (Procida) splits documentation into tutorial, how-to,
+reference, and explanation, and holds that mixing two in one document
+serves neither.
+
+**ASD-STE100** (Simplified Technical English) bounds a sentence: an
+instruction holds at most 20 words and a description at most 25, in the
+active voice, in the simple present, with one term for one concept.
+
+**IBM's documentation quality characteristics** include accuracy: a
+command in the documentation produces the output the documentation
+shows.
+
+If `writing-docs-eval` is installed, load it for the full Diátaxis and
+IBM catalogs; criteria 3 and 6 come from there. If
+`writing-sentence-level` is installed, load it for the sentence tests;
+this skill differs in applying ASD-STE100's numeric limits as a gate
+rather than as guidance. If `humanizer` is installed, load it for the
+catalog of AI-writing patterns.
 
 ## Criteria
 
 1. **Sweep the repository, not the diff.** "This is unrelated to the
-   change" is not a defense. Stale prose anywhere in the repository is
-   a finding. Documentation rots by the change that did not touch it,
-   so a diff-scoped review never catches it.
+   change" is not a defense. Documentation rots by the change that did
+   not touch it, so a diff-scoped review never catches it. Severity
+   follows the criterion the finding lands under.
 
-2. **Cover every prose surface.** The README, AGENTS.md, CLAUDE.md,
-   CONTRIBUTING, bundled documentation, published skills, development
-   skills, help text, error messages, and code comments. Error messages
-   and comments are prose that ships.
+2. **Cover every prose surface.** The README, agent-instruction files,
+   the contributing guide, bundled documentation, published skills,
+   help text, error messages, and code comments. Error messages and
+   comments are prose that ships.
 
-3. **Judge Diataxis coverage and mode purity.** Does the repository
+3. **Judge documentation types and their purity.** Does the repository
    carry a tutorial, a how-to, a reference, and an explanation? Does
-   each document stay in one mode? A reference that drifts into
-   teaching is a major, because a reader scanning for a flag now reads
-   a lesson.
+   each document stay in one type? A missing type is **minor** unless
+   a reader cannot start without it. Drift between types is **minor**
+   for a paragraph and **blocking** when a reference no longer answers
+   a lookup.
 
 4. **Judge each sentence against ASD-STE100.** An instruction holds at
    most 20 words, and a description holds at most 25. Use the active
    voice and name the actor. Use the simple present. Use one term for
-   one concept throughout. Choose the simple word. Put the condition
-   before the instruction. Use no idioms.
+   one concept. Choose the simple word. Put the condition before the
+   instruction. Use no idioms. A breach is **minor** on its own, and
+   **blocking** where it makes an instruction ambiguous.
 
 5. **Humanize, and hold the standard.** Remove AI-writing patterns.
-   Removing them must not break ASD-STE100; the two goals agree more
-   often than they conflict.
+   Removing them must not break ASD-STE100. **Minor.**
 
-6. **Check the prose against the code.** A documented flag that does
-   not exist is a blocker. A flag with no documentation is a major. Run
-   the commands the documentation shows, and confirm the output it
-   claims.
+6. **Check the prose against the code.** Run the commands the
+   documentation shows and confirm the output it claims. A documented
+   thing that does not exist is **blocking**: a reader who follows it
+   gets an error and no recovery. An undocumented flag is **minor**,
+   and **blocking** only when a documented workflow depends on it.
 
-7. **Check internal consistency.** Two documents that state different
-   rules for one behavior is a blocker, because a reader cannot tell
-   which one is current.
+7. **Check internal consistency.** Two documents stating different
+   rules for one behavior is **blocking**, because a reader cannot tell
+   which is current.
 
-8. **Read it as a stranger, and hunt session residue.** Take every
-   noun phrase that reads like an established term and ask where a
-   fresh reader learns it. A term the repository never defines is a
-   finding, however natural it reads to the author.
+8. **Read it as a stranger, and hunt session residue.** Take every noun
+   phrase that reads like an established term. Ask where a fresh reader
+   learns it. A term the repository never defines is a finding,
+   however natural it reads to the author.
 
    The common source is the work that produced the text. A correction,
    a debate, or a passing metaphor from the writing session hardens
    into vocabulary, and the author cannot see it because they were
    there. "The trifold gate matrix check" reads as a real thing to the
    person who coined it that afternoon, and as noise to everyone else.
-   The tell is a definite article in front of a term the document
-   never introduced: "the" says the reader already knows.
+   The tell is a definite article in front of a term the document never
+   introduced: "the" says the reader already knows.
 
    Check invented compounds, capitalized phrases, and any word used in
-   a private sense. Grade it a blocker when the reader must know the
-   term to follow an instruction, and a major otherwise.
+   a private sense. **Blocking** when the reader must know the term to
+   follow an instruction, **minor** otherwise.
 
 ## Worked examples
 
 ### A rename leaves prose behind
 
-A change renames a skill from `review-driver` to `signoff-driver`.
+A change renames a skill, and the diff applies the rename everywhere it
+touches.
 
-A weak review reads the diff, sees the rename applied to every file the
-diff touches, and passes.
+A weak review reads the diff and passes.
 
-The review this skill asks for greps the whole repository for the old
-name and finds it in a shell script's remediation text, which the diff
-never touched. A cold agent following that refusal would look for a
-skill that no longer exists. That is a blocker:
+This skill greps the whole repository for the old name and finds it in
+a script's error text, which the diff never touched. A reader following
+that error looks for something that no longer exists.
 
-    signoff[review-docs] FAIL 83bb8dd blocker: merge-gate.sh still
-    names review-driver in its remediation text after the rename
+    signoff[review-docs] FAIL 83bb8dd blocking: merge-gate.sh still
+    names review-driver in its error text after the rename
 
 ### Session residue reads as vocabulary
 
-Documentation for a config field says the list names "a review skill
-that the repository vendors", and elsewhere refers to "the vendored
-library".
+Documentation says a list names "a review skill that the repository
+vendors", and elsewhere refers to "the vendored library".
 
-A weak review reads both sentences, follows them, and passes. They
-parse, and the author's intent is recoverable.
+A weak review reads both sentences, follows them, and passes.
 
-The review this skill asks for greps the repository for where "vendor"
-and "vendored library" are defined, and finds nothing. The term
-arrived from a conversation about how the skills are distributed. A
-reader who was not in that conversation meets "the vendored library"
-with a definite article and no antecedent. That is a major, because
-the surrounding instruction still works without the term:
+This skill greps for where "vendor" and "vendored library" are defined
+and finds nothing. The term arrived from a conversation about
+distribution. A reader who was not in it meets a definite article with
+no antecedent.
 
-    signoff[review-docs] FAIL 0f00b85 major: "the vendored library" and
-    "vendors" appear as established terms and are defined nowhere in
-    the repository
+    signoff[review-docs] FAIL 0f00b85 blocking: "the vendored library"
+    is required to follow the install instruction and is defined nowhere
+
+### The sweep comes back clean
+
+    signoff[review-docs] PASS 7c2d9ab swept 14 prose surfaces including
+    error text and comments; ran every documented command and matched
+    its output; no undefined term survives a grep; minor: two sentences
+    in the tutorial run to 27 words
