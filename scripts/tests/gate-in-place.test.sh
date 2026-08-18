@@ -93,10 +93,15 @@ compose_repo() {
 	cp -r "$here/skills/signoff-driver" .review-skills/
 	cp "$here/scripts/signoff-gate.sh" scripts/
 	printf 'review-tests\n' >.review-skills/required
-	# the hook the repository already ran. It reads stdin, as git's
-	# own sample pre-push hook does.
-	printf '#!/bin/sh\nwhile read -r _a _b _c _d; do :; done\nexit 0\n' \
-		>scripts/house-lint.sh
+	# The hook the repository already ran. It records what reached it,
+	# so a wrapper that starves it is visible, and it refuses a blank
+	# line, as git's own sample pre-push hook does.
+	cat >scripts/house-lint.sh <<'LINT'
+#!/bin/sh
+cat >house-lint.saw
+grep -qx '' house-lint.saw && exit 1
+exit 0
+LINT
 }
 
 # The hazard, pinned. An appended line is what a reader reaches for.
@@ -118,8 +123,9 @@ hooks=$(git rev-parse --git-path hooks)
 cat >"$hooks/pre-push" <<'HOOK'
 #!/bin/sh
 refs=$(cat)
-printf '%s\n' "$refs" | sh scripts/house-lint.sh "$@" || exit $?
-printf '%s\n' "$refs" | sh scripts/signoff-gate.sh "$@" || exit $?
+feed() { [ -n "$refs" ] && printf '%s\n' "$refs"; }
+feed | sh scripts/house-lint.sh "$@" || exit $?
+feed | sh scripts/signoff-gate.sh "$@" || exit $?
 HOOK
 chmod +x "$hooks/pre-push"
 echo work >app.txt
@@ -136,8 +142,17 @@ git push -q origin main 2>/dev/null &&
 	note "the documented wrapper lands a reviewed push" 0 ||
 	note "the documented wrapper lands a reviewed push" 1
 
+# The wrapper's one job is handing each reader the same list. A reader
+# starved of it lints nothing and exits 0, which is the round-nineteen
+# defect moved one reader over.
+grep -q "refs/heads/main" house-lint.saw &&
+	note "the wrapper hands the ref list to the hook it wraps" 0 ||
+	note "the wrapper hands the ref list to the hook it wraps" 1
+
 # Git runs a pre-push hook with an empty ref list when a push moves
-# nothing, so an empty stream cannot mean a spent stream.
+# nothing, so an empty stream cannot mean a spent stream. house-lint
+# refuses a blank line, so this also catches a wrapper that turns an
+# empty list into one.
 git push -q origin main 2>/dev/null &&
 	note "a push that moves nothing is not refused" 0 ||
 	note "a push that moves nothing is not refused" 1

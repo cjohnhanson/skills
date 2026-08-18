@@ -11,7 +11,7 @@
 # What it changes is what a reviewer acting in good faith does before
 # writing the note.
 #
-# It reads only git and a POSIX shell. It has no test seam: its tests
+# It needs git, a POSIX shell, and mktemp. It has no test seam: its tests
 # run it as a program, because a seam that skips the checks is a way to
 # turn the gate off.
 set -e

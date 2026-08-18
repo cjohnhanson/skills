@@ -39,10 +39,11 @@ To ../project.git
  * [new branch]      main -> main
 ```
 
-The hook refuses a note whose line opens with FAIL, names a different
-commit, holds two lines for one review, or offers evidence under three
-words. It reads the required list and the criteria out of the commit
-itself, so an edit sitting in the working tree changes nothing.
+The hook refuses a note holding a FAIL sign-off, under any review name.
+It also refuses a note naming a different commit, holding two lines for
+one review, or offering evidence under three words. It reads the
+required list and the criteria out of the commit itself, so an edit
+sitting in the working tree changes nothing.
 
 It cannot tell a real review from a fabricated note. What it changes is
 what an agent acting in good faith does before writing one.
@@ -81,23 +82,35 @@ more criteria and naming them in `.review-skills/required`.
 
 ### An existing pre-push hook
 
-Do not append a line to it. Git sends the ref list on stdin, one reader
-spends the stream, and the gate then sees an empty list, prints
+Do not append a line to it. Git sends the ref list on stdin, and one
+reader spends the stream. The gate then sees an empty list, prints
 `ok (no ref needed a review)`, and lets the push through. A hook ending
 in `exec` never reaches an appended line at all. Both leave a
 repository that reports success and gates nothing.
 
-Hold the stream and feed each reader a copy:
+Move the old hook's body into a script of its own first:
+
+```sh
+hooks=$(git rev-parse --git-path hooks)
+cp "$hooks/pre-push" scripts/house-lint.sh
+```
+
+Then make this the whole content of the hook. It holds the stream and
+feeds each reader a copy:
 
 ```sh
 #!/bin/sh
 refs=$(cat)
-printf '%s\n' "$refs" | sh scripts/house-lint.sh "$@" || exit $?
-printf '%s\n' "$refs" | sh scripts/signoff-gate.sh "$@" || exit $?
+feed() { [ -n "$refs" ] && printf '%s\n' "$refs"; }
+feed | sh scripts/house-lint.sh "$@" || exit $?
+feed | sh scripts/signoff-gate.sh "$@" || exit $?
 ```
 
-Replace `scripts/house-lint.sh` with whatever the hook already ran.
-Then push once and read the refusal.
+`feed` prints nothing when git sends no refs. A blank line reaches some
+hooks as a malformed ref and refuses a push that moves nothing.
+
+Name your own script in place of `scripts/house-lint.sh`. Then push once
+and read the refusal.
 
 A note lives on the machine that wrote it until someone pushes it:
 
@@ -163,17 +176,19 @@ not `.git/hooks` in a linked worktree.
 their criteria. The gate refuses when the two disagree, so dropping a
 review takes two edits and a reviewer sees both in the diff.
 
-Copying by hand leaves no record of which version a repository
-holds. Name the commit you copied from in the commit message.
+Copying by hand leaves no record of which version a repository holds.
+Name the commit you copied from in the commit message, or vendor the
+skills with [almanac](https://github.com/cjohnhanson/almanac), which
+pins each one to a commit.
 
 ## This repository is gated by its own reviews
 
 A change to a criterion is reviewed by the criteria it changes. The six
-reviews have run against this repository nineteen times, and found,
-among others: a gate that accepted a note carrying a FAIL, an empty
-file counting as review criteria, a documented install that produced a
-hook git ignores, and a documented install that produced a hook
-reporting success while gating nothing.
+reviews have run against this repository twenty times. Four of what
+they found: a gate that accepted a note carrying a FAIL, an empty file
+counting as review criteria, a documented install producing a hook git
+ignores, and a documented install producing a hook that reported
+success and gated nothing.
 
 ## License
 

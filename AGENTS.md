@@ -67,8 +67,9 @@ and `scripts/commit-gate.sh` have no tests of their own; they wrap the
 covered scripts.
 
 Install both hooks in a fresh clone. The commit gate runs the tests,
-and the push gate adds the sign-off check. This repository uses `gaff`,
-an unpublished tool of the author's, and plain hooks work as well.
+and the push gate adds the sign-off check. This repository uses
+[gaff](https://github.com/cjohnhanson/gaff), and plain hooks work as
+well.
 `git rev-parse` resolves the hooks directory, which is not
 `.git/hooks` in a linked worktree:
 

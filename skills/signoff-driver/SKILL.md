@@ -208,7 +208,7 @@ repository merges into, which is `main` in most repositories.
 
 A gate refuses each of these:
 
-- a note carrying any FAIL line
+- a note carrying a FAIL sign-off under any review name
 - a sign-off naming another commit
 - two lines for one skill
 - a sign-off with no evidence
