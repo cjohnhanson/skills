@@ -15,9 +15,9 @@ signoff-gate: no PASS sign-off for review-tests on aca02f81ad1a04fbabe486ba70ecc
 error: failed to push some refs to '../project.git'
 ```
 
-An agent that reviews its own work approves it. This runs each review in
-a separate agent that sees the change and nothing else, and holds the
-push until every one has signed off on the exact commit going out.
+An agent that reviews its own work approves it. Each review here runs
+in a separate agent that sees the change and nothing else. The push
+waits until every one has signed off on the exact commit going out.
 
 ## How it works
 
@@ -88,11 +88,13 @@ reader spends the stream. The gate then sees an empty list, prints
 in `exec` never reaches an appended line at all. Both leave a
 repository that reports success and gates nothing.
 
-Move the old hook's body into a script of its own first:
+Move the old hook into a script of its own, and keep it executable:
 
 ```sh
 hooks=$(git rev-parse --git-path hooks)
 cp "$hooks/pre-push" scripts/house-lint.sh
+chmod +x scripts/house-lint.sh
+git add -- scripts/house-lint.sh
 ```
 
 Then make this the whole content of the hook. It holds the stream and
@@ -102,15 +104,18 @@ feeds each reader a copy:
 #!/bin/sh
 refs=$(cat)
 feed() { [ -n "$refs" ] && printf '%s\n' "$refs"; }
-feed | sh scripts/house-lint.sh "$@" || exit $?
+feed | ./scripts/house-lint.sh "$@" || exit $?
 feed | sh scripts/signoff-gate.sh "$@" || exit $?
 ```
 
-`feed` prints nothing when git sends no refs. A blank line reaches some
-hooks as a malformed ref and refuses a push that moves nothing.
+The old hook runs as `./scripts/house-lint.sh`, not under `sh`. Its
+shebang names its interpreter, and `sh` throws that away. A bash hook
+then loses `[[` and exits 0 on a test it meant to fail.
 
-Name your own script in place of `scripts/house-lint.sh`. Then push once
-and read the refusal.
+`feed` prints nothing when git sends no refs. A blank line reaches some
+hooks as a malformed ref, and git's own sample prints a fatal on it.
+
+Push once and read the refusal.
 
 A note lives on the machine that wrote it until someone pushes it:
 
@@ -184,11 +189,14 @@ pins each one to a commit.
 ## This repository is gated by its own reviews
 
 A change to a criterion is reviewed by the criteria it changes. The six
-reviews have run against this repository twenty times. Four of what
-they found: a gate that accepted a note carrying a FAIL, an empty file
-counting as review criteria, a documented install producing a hook git
-ignores, and a documented install producing a hook that reported
-success and gated nothing.
+reviews have run against this repository twenty-one times. Four of
+what they found:
+
+- a gate that accepted a note carrying a FAIL
+- an empty file counting as review criteria
+- a documented install producing a hook git ignores
+- a documented install producing a hook that reported success and
+  gated nothing
 
 ## License
 

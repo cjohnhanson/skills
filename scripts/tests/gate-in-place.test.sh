@@ -93,15 +93,17 @@ compose_repo() {
 	cp -r "$here/skills/signoff-driver" .review-skills/
 	cp "$here/scripts/signoff-gate.sh" scripts/
 	printf 'review-tests\n' >.review-skills/required
-	# The hook the repository already ran. It records what reached it,
-	# so a wrapper that starves it is visible, and it refuses a blank
-	# line, as git's own sample pre-push hook does.
+	# The hook the repository already ran. It records the stream and
+	# the arguments, so a wrapper that starves or misfeeds it is
+	# visible, and it refuses a blank line.
 	cat >scripts/house-lint.sh <<'LINT'
 #!/bin/sh
+printf '%s\n' "$@" >house-lint.args
 cat >house-lint.saw
 grep -qx '' house-lint.saw && exit 1
 exit 0
 LINT
+	chmod +x scripts/house-lint.sh
 }
 
 # The hazard, pinned. An appended line is what a reader reaches for.
@@ -124,7 +126,7 @@ cat >"$hooks/pre-push" <<'HOOK'
 #!/bin/sh
 refs=$(cat)
 feed() { [ -n "$refs" ] && printf '%s\n' "$refs"; }
-feed | sh scripts/house-lint.sh "$@" || exit $?
+feed | ./scripts/house-lint.sh "$@" || exit $?
 feed | sh scripts/signoff-gate.sh "$@" || exit $?
 HOOK
 chmod +x "$hooks/pre-push"
@@ -144,11 +146,44 @@ git push -q origin main 2>/dev/null &&
 
 # The wrapper's one job is handing each reader the same list. A reader
 # starved of it lints nothing and exits 0, which is the round-nineteen
-# defect moved one reader over.
-grep -q "refs/heads/main" house-lint.saw &&
-	note "the wrapper hands the ref list to the hook it wraps" 0 ||
-	note "the wrapper hands the ref list to the hook it wraps" 1
+# defect moved one reader over. Compare against what git sent rather
+# than searching for a branch name, which a fabricated line also holds.
+zero=0000000000000000000000000000000000000000
+want="refs/heads/main $sha refs/heads/main $zero"
+[ "$(cat house-lint.saw)" = "$want" ] &&
+	note "the wrapper hands the hook the list git sent" 0 ||
+	note "the wrapper hands the hook the list git sent" 1
 
+# Git passes the remote name and URL to a pre-push hook. A hook that
+# branches on them takes the wrong branch when the wrapper drops them.
+grep -qx 'origin' house-lint.args &&
+	note "the wrapper forwards the arguments git passed" 0 ||
+	note "the wrapper forwards the arguments git passed" 1
+
+# The kernel reads a shebang; `sh <file>` treats it as a comment. A
+# wrapped hook naming any interpreter but sh loses it, and the failure
+# is silent. /bin/echo stands in for that interpreter, because it is a
+# binary every POSIX system has and its output is visible in the push.
+compose_repo shebang
+printf '#!/bin/echo honored-by-kernel\n' >scripts/house-lint.sh
+chmod +x scripts/house-lint.sh
+hooks=$(git rev-parse --git-path hooks)
+cat >"$hooks/pre-push" <<'HOOK'
+#!/bin/sh
+refs=$(cat)
+feed() { [ -n "$refs" ] && printf '%s\n' "$refs"; }
+feed | ./scripts/house-lint.sh "$@" || exit $?
+feed | sh scripts/signoff-gate.sh "$@" || exit $?
+HOOK
+chmod +x "$hooks/pre-push"
+echo work >app.txt
+git add -- app.txt .review-skills scripts
+git commit -q -m "a wrapped hook naming its own interpreter"
+git push origin main 2>&1 | grep -q 'honored-by-kernel' &&
+	note "the wrapped hook runs under the interpreter its shebang names" 0 ||
+	note "the wrapped hook runs under the interpreter its shebang names" 1
+
+cd "$work/composed"
 # Git runs a pre-push hook with an empty ref list when a push moves
 # nothing, so an empty stream cannot mean a spent stream. house-lint
 # refuses a blank line, so this also catches a wrapper that turns an

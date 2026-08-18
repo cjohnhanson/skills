@@ -389,6 +389,23 @@ note "$(good_two)
 signoff[review-undeclared] FAIL $SHA blocking: a real defect"
 check "a FAIL on a review nobody requires still refuses" 1 "carries a FAIL" "$PUSH"
 
+# The matcher's accepting side. Every case above asks whether a FAIL
+# refuses. These ask whether anything else does, because a matcher
+# loosened to a bare FAIL refuses a note that only mentions the word,
+# and its message then names a cause the reviewer did not write.
+
+note "signoff[review-tests] PASS $SHA the FAIL path is covered by two cases
+signoff[review-docs] PASS $SHA swept every prose surface"
+check "evidence naming the FAIL path still passes" 0 "signoff-gate: ok" "$PUSH"
+
+note "$(good_two)
+  signoff[review-security] FAIL $SHA blocking: a credential is committed"
+check "an indented FAIL does not refuse, as the anchor says" 0 "signoff-gate: ok" "$PUSH"
+
+note "$(good_two)
+FAIL the review found a blocking defect"
+check "a FAIL outside a sign-off line does not refuse" 0 "signoff-gate: ok" "$PUSH"
+
 # A body of only whitespace is no criteria.
 
 printf -- '---\nname: review-docs\ndescription: d\n---\n\n   \n\t\n' > .review-skills/review-docs/SKILL.md

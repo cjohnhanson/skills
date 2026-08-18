@@ -21,4 +21,7 @@ sh scripts/tests/gate-in-place.test.sh >/dev/null
 # Its library is the live directory, and its policy sits beside it.
 SIGNOFF_LIBRARY=skills
 export SIGNOFF_LIBRARY
-printf '%s\n' "$gate_refs" | sh scripts/signoff-gate.sh
+# Print nothing when git sent no refs. printf on an empty value emits
+# a blank line, which reaches a reader as a malformed ref.
+feed() { [ -n "$gate_refs" ] && printf '%s\n' "$gate_refs"; }
+feed | sh scripts/signoff-gate.sh

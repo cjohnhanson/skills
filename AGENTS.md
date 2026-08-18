@@ -36,10 +36,11 @@ The gate reads the pushed commit, not the working tree. A library or a
 policy that is not committed does not count. `skills/signoff-driver/SKILL.md` states how to
 produce that note.
 
-Both gates run the tests under `scripts/tests/`. The gate's tests run
-it as a program, against a real repository with real notes and real
-commits, so its ref loop and its exemptions are covered as well as its
-checks.
+Both gates run the tests under `scripts/tests/`. The sign-off gate is
+`scripts/signoff-gate.sh`, and `scripts/tests/signoff-gate.test.sh`
+runs it as a program, against a real repository with real notes and
+real commits. Its ref loop and its exemptions are covered as well as
+its checks.
 
 A guard is covered when deleting it turns a test red. Run the deletion
 before claiming it. Seven rounds of review found guards that no test
