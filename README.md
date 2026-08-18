@@ -43,12 +43,15 @@ git commit -m "require an independent test review"
 
 That copies the criteria into `.review-skills/`, writes the list of
 required reviews beside them, copies `scripts/signoff-gate.sh`, and
-installs it as an executable pre-push hook.
+installs it as an executable pre-push hook. A repository that already
+has a pre-push hook keeps it: the install stops and says to add one
+line to the hook instead.
 
 Commit both directories. The gate reads them from the commit being
 pushed, so an edit in the working tree decides nothing.
 
-Push once to watch it refuse. The gate needs a POSIX shell and git.
+Push once to watch it refuse. The gate needs a POSIX shell, git, and
+`mktemp`.
 
 `.review-skills/required` names the checks, one to a line, and
 `.review-skills/` holds their criteria. The gate refuses when the two

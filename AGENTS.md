@@ -61,7 +61,7 @@ reached the guard at all. `scripts/merge-gate.sh`
 and `scripts/commit-gate.sh` have no tests of their own; they wrap the
 covered scripts.
 
-Install the hooks in a fresh clone. This repository uses `gaff`, an
+Install both hooks in a fresh clone. The commit gate runs the tests, and the push gate adds the sign-off check. This repository uses `gaff`, an
 unpublished tool of the author's, and a plain hook works as well:
 
     printf '#!/bin/sh\nexec sh scripts/merge-gate.sh\n' > .git/hooks/pre-push
