@@ -66,8 +66,20 @@ reached the guard at all. `scripts/merge-gate.sh`
 and `scripts/commit-gate.sh` have no tests of their own; they wrap the
 covered scripts.
 
-Install both hooks in a fresh clone. The commit gate runs the tests, and the push gate adds the sign-off check. This repository uses `gaff`, an
-unpublished tool of the author's, and a plain hook works as well:
+Install both hooks in a fresh clone. The commit gate runs the tests,
+and the push gate adds the sign-off check. This repository uses `gaff`,
+an unpublished tool of the author's, and plain hooks work as well.
+`git rev-parse` resolves the hooks directory, which is not
+`.git/hooks` in a linked worktree:
 
-    printf '#!/bin/sh\nexec sh scripts/merge-gate.sh\n' > .git/hooks/pre-push
-    chmod +x .git/hooks/pre-push
+    hooks=$(git rev-parse --git-path hooks)
+    printf '#!/bin/sh\nexec sh scripts/commit-gate.sh\n' > "$hooks/pre-commit"
+    printf '#!/bin/sh\nexec sh scripts/merge-gate.sh\n' > "$hooks/pre-push"
+    chmod +x "$hooks/pre-commit" "$hooks/pre-push"
+
+Both redirects overwrite. Check for an existing hook first, and add a
+line to it rather than replacing it.
+
+Push `refs/notes/reviews` before the branch. `git push` moves a branch
+alone, and a note that arrives second is not there when the far side
+reads it.

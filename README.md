@@ -51,20 +51,39 @@ You need git, a POSIX shell, and `mktemp`. From the root of the
 repository you want gated:
 
 ```sh
+src=$(mktemp -d)
+git clone -q https://github.com/cjohnhanson/skills.git "$src"
+
 mkdir -p .review-skills scripts
-cp -r /path/to/skills/skills/review-tests .review-skills/
-cp -r /path/to/skills/skills/signoff-driver .review-skills/
-cp /path/to/skills/scripts/signoff-gate.sh scripts/
+cp -r "$src/skills/review-tests" .review-skills/
+cp -r "$src/skills/signoff-driver" .review-skills/
+cp "$src/scripts/signoff-gate.sh" scripts/
 printf 'review-tests\n' > .review-skills/required
+
 hooks=$(git rev-parse --git-path hooks)
-printf '#!/bin/sh\nexec sh scripts/signoff-gate.sh\n' > "$hooks/pre-push"
-chmod +x "$hooks/pre-push"
+if [ -e "$hooks/pre-push" ]; then
+  echo "a pre-push hook is already here: add a line running"
+  echo "sh scripts/signoff-gate.sh to $hooks/pre-push"
+else
+  printf '#!/bin/sh\nexec sh scripts/signoff-gate.sh\n' > "$hooks/pre-push"
+  chmod +x "$hooks/pre-push"
+fi
+
 git add -- .review-skills scripts
 git commit -m "require an independent test review"
 ```
 
 Push once and read the refusal. Then add the reviews you want by
 copying more criteria and naming them in `.review-skills/required`.
+
+A note lives on the machine that wrote it until someone pushes it:
+
+```sh
+git push origin refs/notes/reviews
+```
+
+Push that ref before the branch. A gate on the far side reads the note
+only if the note arrived first.
 
 ## The six reviews
 
@@ -83,8 +102,8 @@ a change. Copy the ones you want.
 They are specific about method. `review-tests` does not ask whether
 tests exist:
 
-> Remove one, run the suite, and name the test that fails. A guard no
-> test kills is untested, whatever the coverage report says.
+> Remove a guard, run the suite, and name the test that fails. A guard
+> no test kills is untested, whatever the coverage report says.
 
 `skills/signoff-driver/SKILL.md` states the procedure a reviewer
 follows: how to spawn one agent per review, what to give it, and how to
@@ -101,8 +120,10 @@ pre-push hook is client-side: `git push --no-verify` skips it, and a
 fresh clone has no hook until someone installs one. Put a required
 status check on the branch if the enforcement has to hold.
 
-It gates a push, not a merge. A pull request built from pushed commits
-carries their notes; a squash or a rebase does not.
+It gates a push, not a merge. `git push` moves a branch and leaves the
+notes behind, so the review record travels only when someone pushes
+`refs/notes/reviews` too. A squash or a rebase writes a new commit, and
+no note names it.
 
 The reviewer is a language model. It reads the criteria and reports
 what it found, and it can be wrong in both directions.
@@ -114,9 +135,6 @@ push goes through unreviewed. `chmod +x` is the step that gets dropped.
 
 `git rev-parse --git-path hooks` resolves the hooks directory, which is
 not `.git/hooks` in a linked worktree.
-
-If the repository already runs a pre-push hook, add the gate's line to
-it rather than overwriting it.
 
 `.review-skills/required` names the reviews and `.review-skills/` holds
 their criteria. The gate refuses when the two disagree, so dropping a
