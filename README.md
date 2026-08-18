@@ -57,11 +57,17 @@ npx skills add cjohnhanson/skills
 ```
 
 Or vendor them with [almanac](https://github.com/cjohnhanson/almanac),
-which pins each skill to a commit and a content hash:
+which pins each skill to a commit and a content hash. `init` creates the
+library, and `--accept` takes the staged copy:
 
 ```sh
-almanac add github:cjohnhanson/skills --path skills/review-tests --name review-tests
+almanac init
+almanac add github:cjohnhanson/skills \
+  --path skills/review-tests --name review-tests --accept
 ```
+
+Repeat the second command for each review you want. Without `--accept`
+almanac stages the copy and stops, so you can read it first.
 
 The skills alone give an agent the criteria. The gate below makes them
 mandatory.

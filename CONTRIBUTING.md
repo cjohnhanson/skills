@@ -16,9 +16,9 @@ A criterion is a standard every consuming repository enforces, so a
 change to one changes what all of them demand. State in the
 commit message which check changes and why.
 
-A consuming repository records each skill's commit. A change reaches
-it when it re-copies with `almanac add`, and that is reviewed like any
-other change.
+A consuming repository records each skill's commit. A change reaches it
+when it re-copies with `almanac add --accept`, and that is reviewed like
+any other change.
 
 ## Push a change
 

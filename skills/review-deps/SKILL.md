@@ -76,8 +76,8 @@ Map its bands as `signoff-driver` states.
    licence against the repository's own: a copyleft dependency in a
    permissive project is **blocking**.
 
-   This criterion owns every dependency fact, and `review-security` defers
-   to it, so one weak dependency yields one finding.
+   This criterion owns every dependency fact, so one weak dependency
+   yields one finding and no other review repeats it.
 
 6. **Walk a fresh install.** Follow the repository's own install
    instructions on a clean machine, or reason step by step where you

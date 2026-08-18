@@ -160,6 +160,40 @@ grep -qx 'origin' house-lint.args &&
 	note "the wrapper forwards the arguments git passed" 0 ||
 	note "the wrapper forwards the arguments git passed" 1
 
+# The wrapper propagates a refusal from the hook it wraps. Without
+# `|| exit $?` the push carries on and the old hook's verdict is lost.
+# The note here is valid, so the gate would pass: only house-lint can
+# refuse, which is what makes this case measure the propagation.
+compose_repo refusing
+cat >scripts/house-lint.sh <<'LINT'
+#!/bin/sh
+cat >/dev/null
+echo "house-lint: refusing, trailing whitespace" >&2
+exit 1
+LINT
+chmod +x scripts/house-lint.sh
+hooks=$(git rev-parse --git-path hooks)
+cat >"$hooks/pre-push" <<'HOOK'
+#!/bin/sh
+refs=$(cat)
+feed() { [ -n "$refs" ] && printf '%s\n' "$refs"; }
+feed | ./scripts/house-lint.sh "$@" || exit $?
+feed | sh scripts/signoff-gate.sh "$@" || exit $?
+HOOK
+chmod +x "$hooks/pre-push"
+echo work >app.txt
+git add -- app.txt .review-skills scripts
+git commit -q -m "a wrapped hook that refuses"
+sha=$(git rev-parse HEAD)
+git notes --ref=reviews add \
+	-m "signoff[review-tests] PASS $sha mutated a guard and a test went red" HEAD
+git push -q origin main 2>/dev/null &&
+	note "a refusal from the wrapped hook stops the push" 1 ||
+	note "a refusal from the wrapped hook stops the push" 0
+git -C ../refusing-remote.git rev-parse main >/dev/null 2>&1 &&
+	note "the remote took nothing when the wrapped hook refused" 1 ||
+	note "the remote took nothing when the wrapped hook refused" 0
+
 # The kernel reads a shebang; `sh <file>` treats it as a comment. A
 # wrapped hook naming any interpreter but sh loses it, and the failure
 # is silent. /bin/echo stands in for that interpreter, because it is a

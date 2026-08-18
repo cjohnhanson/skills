@@ -24,7 +24,6 @@ reviews:
   - review-code
   - review-deps
   - review-usability
-  - review-security
 
 # The CI gate: the same declarations, run by gaff ci on every push.
 github:
