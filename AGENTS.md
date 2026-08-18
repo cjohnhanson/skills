@@ -51,9 +51,14 @@ outside the rule was the defect.
 Those three shared a cause worth naming. Documentation said how to
 install the gate, a review found the documented steps wrong, and the
 answer was a test that parsed the documentation. Every round then
-found another markdown shape that parser missed. The install is a
-script now, and the documentation points at it. Ship the thing rather
-than a check that the prose describes the thing.
+found another markdown shape that parser missed. The answer after that
+was a program that performed the steps, and a review round spent
+itself on the program instead of the gate.
+
+Both were deleted. README.md carries the steps, and a test sets the
+gate up the same way and checks that an unreviewed push is refused.
+Answer a documentation defect with better documentation and a test of
+the behavior, not with a program that stands in for the reader.
 
 A test that builds a fixture must check the fixture reaches the code
 under test. Every case in that suite failed an earlier check and never

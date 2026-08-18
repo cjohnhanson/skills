@@ -39,14 +39,23 @@ criteria you want, name them, and wire the hook:
 ```sh
 mkdir -p .review-skills scripts
 cp -r /path/to/skills/skills/review-tests .review-skills/
+cp -r /path/to/skills/skills/signoff-driver .review-skills/
 cp /path/to/skills/scripts/signoff-gate.sh scripts/
 printf 'review-tests\n' > .review-skills/required
-printf '#!/bin/sh\nexec sh scripts/signoff-gate.sh\n' > .git/hooks/pre-push
-chmod +x .git/hooks/pre-push
+hooks=$(git rev-parse --git-path hooks)
+printf '#!/bin/sh\nexec sh scripts/signoff-gate.sh\n' > "$hooks/pre-push"
+chmod +x "$hooks/pre-push"
 ```
 
 The last line matters. Without the executable bit git ignores the
 hook, prints a hint, and the push goes through unreviewed.
+
+`git rev-parse` resolves the hooks directory, which is not
+`.git/hooks` in a linked worktree.
+
+Copy `signoff-driver` as well as the criteria. Every criterion tells
+its reviewer to read it, and a reviewer works inside the gated
+repository.
 
 Commit `.review-skills/` and `scripts/`. The gate reads them from the
 commit being pushed, so an edit in the working tree decides nothing.

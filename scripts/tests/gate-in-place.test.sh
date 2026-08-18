@@ -28,10 +28,12 @@ git remote add origin ../remote.git
 
 mkdir -p .review-skills scripts
 cp -r "$here/skills/review-tests" .review-skills/
+cp -r "$here/skills/signoff-driver" .review-skills/
 cp "$here/scripts/signoff-gate.sh" scripts/
 printf 'review-tests\n' > .review-skills/required
-printf '#!/bin/sh\nexec sh scripts/signoff-gate.sh\n' > .git/hooks/pre-push
-chmod +x .git/hooks/pre-push
+hooks=$(git rev-parse --git-path hooks)
+printf '#!/bin/sh\nexec sh scripts/signoff-gate.sh\n' > "$hooks/pre-push"
+chmod +x "$hooks/pre-push"
 
 echo work > app.txt
 git add -- app.txt .review-skills scripts
@@ -57,6 +59,7 @@ git init -q --bare ../nobit-remote.git
 git remote add origin ../nobit-remote.git
 mkdir -p .review-skills scripts
 cp -r "$here/skills/review-tests" .review-skills/
+cp -r "$here/skills/signoff-driver" .review-skills/
 cp "$here/scripts/signoff-gate.sh" scripts/
 printf 'review-tests\n' > .review-skills/required
 printf '#!/bin/sh\nexec sh scripts/signoff-gate.sh\n' > .git/hooks/pre-push
