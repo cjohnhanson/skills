@@ -73,10 +73,12 @@ cannot ship, and a PASS on a broken change is worse than no review.
 
 1. The change builds.
 2. The test suite passes.
-3. No review reports a secret. Run the secret scan `review-security`
-   names before spawning anything else. A committed credential cannot be
-   fixed by editing the branch: it needs rotation and a rewritten history,
-   which changes the commit every other reviewer judged.
+3. No secret is committed. Run `gitleaks detect --no-git` over the
+   working tree and `gitleaks detect` over history, before spawning
+   anything else. Where no scanner is available, say so in the note. A
+   committed credential cannot be fixed by editing the branch. It needs
+   rotation and a rewritten history, which changes the commit every
+   other reviewer judged.
 
 Where any of the three fails, fix it first. Record none of it as a
 sign-off: these are preconditions, not reviews.
@@ -91,22 +93,32 @@ sign-off: these are preconditions, not reviews.
    from your own thread. A reviewer that inherits your reasoning inherits
    your blind spot, which is why the review is separate.
 4. Collect the sign-off line each agent returns.
-5. Fix every blocking finding.
-6. Re-run against the final commit. A fix changes the diff each
-   reviewer judged, so an earlier PASS no longer describes the code being
-   merged.
+5. Fix the blocking findings, or decline them. A finding may be
+   declined. Say why in the note, next to the sign-off it belongs to.
+6. Re-run once, against the final commit. A fix changes the diff each
+   reviewer judged, so an earlier PASS no longer describes the code
+   being merged. Re-run every check, because a fix to one surface moves
+   another. Say in the note which checks re-ran.
 
-   Re-run every check by default. Re-run only the failed check when the
-   fix changes prose that nothing executes and nothing states a rule: a
-   comment, a paragraph of a guide, a heading.
+## Stop after the second round
 
-   Four kinds of prose are not that, and a fix touching them re-runs
-   everything: an error message, help text, an agent-instruction file, and
-   any document stating a rule another check reads. A rule deleted from a
-   document turns a failing check into a passing one, and that is the hole
-   this clause closes.
+The gate is a checklist each change passes once, not a loop that runs
+until reviewers find nothing. One pass, one fix, one re-run. That is the
+whole cycle.
 
-   Say in the note which checks you re-ran and why.
+If the second round still returns blocking findings, stop fixing. The
+shape is wrong, not the implementation, and a third round will not
+converge. Take the design back to the person who asked for the change.
+
+Two facts make this a rule rather than a preference. An agent asked to
+find blocking defects in a whole repository always finds some, so
+"repeat until clean" has no exit. And each fix is a new commit needing a
+new sign-off, so every round costs a full set of reviews.
+
+Caught 2026-08-18, in this repository. "Reviewed and signed off" was
+read as "repeat until clean". The loop ran twenty-two times over two
+days. Rounds nineteen through twenty-two each found a defect that the
+round before had introduced.
 
 ## Severity
 

@@ -3,7 +3,7 @@
 Refuses a git push until a separate agent has reviewed the change and
 recorded what it found.
 
-[Install](#install-it) • [The six reviews](#the-six-reviews) • [Why, and why not](#why-and-why-not)
+[Install](#get-the-skills) • [The five reviews](#the-five-reviews) • [Why, and why not](#why-and-why-not)
 
 ```console
 $ git push origin main
@@ -48,7 +48,25 @@ sitting in the working tree changes nothing.
 It cannot tell a real review from a fabricated note. What it changes is
 what an agent acting in good faith does before writing one.
 
-## Install it
+## Get the skills
+
+Install them with the agent-skills CLI:
+
+```sh
+npx skills add cjohnhanson/skills
+```
+
+Or vendor them with [almanac](https://github.com/cjohnhanson/almanac),
+which pins each skill to a commit and a content hash:
+
+```sh
+almanac add github:cjohnhanson/skills --path skills/review-tests --name review-tests
+```
+
+The skills alone give an agent the criteria. The gate below makes them
+mandatory.
+
+## Install the gate
 
 You need git, a POSIX shell, and `mktemp`. From the root of the
 repository you want gated:
@@ -126,10 +144,10 @@ git push origin refs/notes/reviews
 Push that ref before the branch. A gate on the far side reads the note
 only if the note arrived first.
 
-## The six reviews
+## The five reviews
 
 Each is a markdown file stating what one reviewer checks and what fails
-a change. Copy the ones you want.
+a change.
 
 | Review | Checks |
 |---|---|
@@ -138,7 +156,10 @@ a change. Copy the ones you want.
 | `review-code` | Conventions the repository already follows, and named smells |
 | `review-deps` | Consensus libraries, advisories, licences, reinvented wheels |
 | `review-usability` | The tool run cold, and what a calling program sees |
-| `review-security` | Committed secrets, input reaching a sink, unsafe trust |
+
+A change passes the checklist once. One pass, one fix, one re-run. A
+third round means the design is wrong rather than the implementation,
+so it goes back to whoever asked for the change.
 
 They are specific about method. `review-tests` does not ask whether
 tests exist:
@@ -146,9 +167,9 @@ tests exist:
 > Remove a guard, run the suite, and name the test that fails. A guard
 > no test kills is untested, whatever the coverage report says.
 
-`skills/signoff-driver/SKILL.md` states the procedure a reviewer
-follows: how to spawn one agent per review, what to give it, and how to
-write the note.
+`signoff-driver` states the procedure a reviewer follows: how to spawn
+one agent per review, what to give it, how to write the note, and when
+to stop.
 
 ## Why, and why not
 
@@ -188,15 +209,18 @@ pins each one to a commit.
 
 ## This repository is gated by its own reviews
 
-A change to a criterion is reviewed by the criteria it changes. The six
-reviews have run against this repository twenty-one times. Four of
-what they found:
+A change to a criterion is reviewed by the criteria it changes. Four of
+what those reviews found here:
 
 - a gate that accepted a note carrying a FAIL
 - an empty file counting as review criteria
 - a documented install producing a hook git ignores
 - a documented install producing a hook that reported success and
   gated nothing
+
+The fifth finding was the process. The reviews ran twenty-two times on
+one change, because "reviewed and signed off" had been read as "repeat
+until clean". `signoff-driver` now bounds it at two rounds.
 
 ## License
 
