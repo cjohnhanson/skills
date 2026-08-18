@@ -14,31 +14,32 @@ trap 'rm -rf "$work"' EXIT
 pass=0
 fail=0
 
+# One copy of the whole working tree, because the install test copies
+# skills/ out of it. A partial copy made the install test fail before
+# it compared anything, and every case then passed on a refusal the
+# comparison never produced. The working tree rather than a commit, so
+# an edit under review is what gets tested.
+mkdir -p "$work/tree"
+(cd "$here" && tar cf - --exclude .git .) | (cd "$work/tree" && tar xf -)
+
+# The copy must pass before any case edits it. Without this, a broken
+# fixture reads as a refusal and the suite proves nothing, which is how
+# two suites in a row proved nothing.
+if ! (cd "$work/tree" && sh scripts/tests/readme-install.test.sh >/dev/null 2>&1); then
+  echo "readme-drift: the unedited copy already fails, so no case would prove anything" >&2
+  exit 1
+fi
+
+
 # Copy the tree, apply one edit to the copy's README, and run the
 # copy's install test. Every edit must be refused.
 check() {
   name=$1
   old=$2
   new=$3
-  rm -rf "$work/tree"
-  mkdir -p "$work/tree"
-  # The whole working tree, because the install test copies skills/ out
-  # of it. A partial copy made the install test fail before it compared
-  # anything, and every case then passed on a refusal the comparison
-  # never produced. The working tree rather than a commit, so an edit
-  # under review is what gets tested.
-  (cd "$here" && tar cf - --exclude .git .) | (cd "$work/tree" && tar xf -)
-
-  # The copy must pass before it is edited. Without this, a broken
-  # fixture reads as a refusal and the suite proves nothing, which is
-  # how two suites in a row proved nothing. No mutation can kill this
-  # check while the harness works: it fires only when the harness is
-  # broken, which is the state it exists to report.
-  if ! (cd "$work/tree" && sh scripts/tests/readme-install.test.sh >/dev/null 2>&1); then
-    fail=$((fail + 1))
-    echo "  FAIL $name (the unedited copy already fails, so the case proves nothing)" >&2
-    return 0
-  fi
+  # The tree is copied once, below, and each case rewrites its README.
+  # Copying per case cost minutes across sixteen cases.
+  cp "$here/README.md" "$work/tree/README.md"
 
   if ! grep -qF -- "$old" "$work/tree/README.md"; then
     fail=$((fail + 1))
@@ -98,6 +99,17 @@ check "a tab-indented step outside the block refuses" "The last line is there to
 check "a step under a later subsection refuses" "### Keeping copies current" "### Keeping copies current
 
     rm -f .git/hooks/pre-push"
+
+check "a tilde-fenced step refuses" "The last line is there to be refused." "~~~sh
+rm -f .git/hooks/pre-push
+~~~"
+check "an html pre step refuses" "The last line is there to be refused." "<pre>rm -f .git/hooks/pre-push</pre>"
+check "an html code step refuses" "The last line is there to be refused." "<code>rm -f .git/hooks/pre-push</code>"
+check "a second backtick block refuses" "The last line is there to be refused." 'The last line is there to be refused.
+
+```sh
+rm -f .git/hooks/pre-push
+```'
 
 # The repository's own README must still pass, or the check is too tight.
 if sh "$here/scripts/tests/readme-install.test.sh" >/dev/null 2>&1; then

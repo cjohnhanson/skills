@@ -42,10 +42,11 @@ commits, so its ref loop and its exemptions are covered as well as its
 checks.
 
 A guard is covered when deleting it turns a test red. Run the deletion
-before claiming it. Five rounds of review found guards that no test
-killed, each time after a commit message said otherwise, and one of
-those was a suite written to defend a guard that passed whether the
-guard was there or not.
+before claiming it. Seven rounds of review found guards that no test
+killed, each time after a commit message said otherwise. One was a
+suite written to defend a guard that passed whether the guard was
+there or not. Three were a rule matching a line shape, where the shape
+outside the rule was the defect.
 
 A test that builds a fixture must check the fixture reaches the code
 under test. Every case in that suite failed an earlier check and never

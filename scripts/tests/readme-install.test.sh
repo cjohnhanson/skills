@@ -39,20 +39,26 @@ awk '
   inside && infence { print }
 ' "$here/README.md" > "$work/documented"
 
-# Nothing else in that section may look like a command. A step written
-# outside the block is read as an instruction and compared by nothing,
-# which is how a documented "rm -f .git/hooks/pre-push" would pass.
+# Nothing else in that section may render as code. Markdown has a
+# finite set of code forms, and this checks all of them: an indented
+# line, a backtick fence, a tilde fence, and an HTML pre or code block.
+# Enumerating a closed set is sound where a shape rule is not, and two
+# rounds of review found a shape outside a rule that claimed to be
+# complete.
 stray=$(awk '
   /^## Use these skills/ { inside = 1; next }
   /^## / { inside = 0 }
-  inside && /^```/ { infence = !infence; next }
-  inside && infence { next }
-  inside && /^[ \t]+[^ \t]/ { print }
+  inside && /^```/ { fence = !fence; next }
+  inside && fence { next }
+  inside && /^~~~/ { print "tilde fence: " $0; next }
+  inside && /<pre|<code/ { print "html code block: " $0; next }
+  inside && /^[ \t]+[^ \t]/ { print "indented line: " $0 }
 ' "$here/README.md")
 if [ -n "$stray" ]; then
-  echo "readme-install: the install section holds a command outside its block:" >&2
+  echo "readme-install: the install section renders code outside its block:" >&2
   printf '%s\n' "$stray" >&2
-  echo "  Every step belongs in the block this test compares." >&2
+  echo "  A reader copies it and this test never compared it." >&2
+  echo "  Every step belongs in the one fenced block." >&2
   exit 1
 fi
 

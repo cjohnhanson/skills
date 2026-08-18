@@ -456,5 +456,18 @@ commit_tree
 note "$(good_two)"
 check "the policy is legal after the prefix case" 0 "" "$PUSH"
 
+# A copy whose name is a strict prefix of a required name is required
+# by nothing, and whole-line matching is what separates them.
+skill_file review-test
+printf 'review-tests\nreview-docs\n' > .review-skills/required
+commit_tree
+note "$(good_two)"
+check "a prefix copy is not covered by a longer requirement" 1 "holds review-test and" "$PUSH"
+
+rm -rf .review-skills/review-test
+commit_tree
+note "$(good_two)"
+check "the library is legal after the prefix-copy case" 0 "" "$PUSH"
+
 echo "signoff-gate: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

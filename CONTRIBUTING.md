@@ -7,8 +7,8 @@
    `description`. The name must equal the directory name.
 3. Run `sh scripts/validate-skills.sh`, then every test under
    `scripts/tests/`. Both gates run them, so a red test blocks a
-   commit. They need a POSIX shell, git, and `mktemp`, and nothing
-   else.
+   commit. They need a POSIX shell, git, `mktemp`, `tar`,
+   and `seq`.
 4. Commit. The commit gate runs the validator again.
 
 ## Change a review criterion
