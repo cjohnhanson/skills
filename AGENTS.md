@@ -48,6 +48,13 @@ suite written to defend a guard that passed whether the guard was
 there or not. Three were a rule matching a line shape, where the shape
 outside the rule was the defect.
 
+Those three shared a cause worth naming. Documentation said how to
+install the gate, a review found the documented steps wrong, and the
+answer was a test that parsed the documentation. Every round then
+found another markdown shape that parser missed. The install is a
+script now, and the documentation points at it. Ship the thing rather
+than a check that the prose describes the thing.
+
 A test that builds a fixture must check the fixture reaches the code
 under test. Every case in that suite failed an earlier check and never
 reached the guard at all. `scripts/merge-gate.sh`
