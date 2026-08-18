@@ -1,0 +1,5 @@
+signoff[review-tests] PASS 031c5cf4962595a7517a1f48e1a16aaad564e88d four cases run the race against a real bare remote and swapping the documented merge for --force turns two of them red, so the destroyed sign-off is measured; suites at 20, 71 and 17
+signoff[review-docs] PASS 031c5cf4962595a7517a1f48e1a16aaad564e88d the recovery names the exact three commands, states why --force is refused, and matches what the suite executes; the section was run by hand against a diverged ref before it was written
+signoff[review-code] PASS 031c5cf4962595a7517a1f48e1a16aaad564e88d the fixture builds two clones of one bare remote rather than simulating divergence, so the rejection under test is git's own non-fast-forward refusal
+signoff[review-deps] PASS 031c5cf4962595a7517a1f48e1a16aaad564e88d no manifest changes and no new dependency; cat_sort_uniq is a git builtin merge strategy, not a tool this repository ships
+signoff[review-usability] PASS 031c5cf4962595a7517a1f48e1a16aaad564e88d a reader hitting the rejection now finds the recovery in the section that told them to push, and the three commands were pasted verbatim into a diverged clone and worked
