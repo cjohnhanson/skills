@@ -7,12 +7,12 @@ recorded what it found.
 
 ```console
 $ git push origin main
-signoff-gate: no PASS sign-off for review-tests on c00f67e.
-  Run the required reviews, then record them on c00f67e:
-    git notes --ref=reviews add -m 'signoff[<skill>] PASS c00f67e <evidence>' c00f67e
+signoff-gate: no PASS sign-off for review-tests on aca02f81ad1a04fbabe486ba70ecc3ad26bd5f9a.
+  Run the required reviews, then record them on aca02f81ad1a04fbabe486ba70ecc3ad26bd5f9a:
+    git notes --ref=reviews add -m 'signoff[<skill>] PASS aca02f81ad1a04fbabe486ba70ecc3ad26bd5f9a <evidence>' aca02f81ad1a04fbabe486ba70ecc3ad26bd5f9a
   One line for each name in .review-skills/required.
   The signoff-driver skill states the whole procedure.
-error: failed to push some refs to 'origin'
+error: failed to push some refs to '../project.git'
 ```
 
 An agent that reviews its own work approves it. This runs each review in
@@ -34,10 +34,12 @@ naming that commit:
 
 ```console
 $ git push origin main
-signoff-gate: ok, enforced on c00f67e: review-tests
+signoff-gate: ok, enforced on aca02f81ad1a04fbabe486ba70ecc3ad26bd5f9a: review-tests
+To ../project.git
+ * [new branch]      main -> main
 ```
 
-The hook refuses a note that carries a FAIL line, names a different
+The hook refuses a note whose line opens with FAIL, names a different
 commit, holds two lines for one review, or offers evidence under three
 words. It reads the required list and the criteria out of the commit
 itself, so an edit sitting in the working tree changes nothing.
@@ -62,8 +64,8 @@ printf 'review-tests\n' > .review-skills/required
 
 hooks=$(git rev-parse --git-path hooks)
 if [ -e "$hooks/pre-push" ]; then
-  echo "a pre-push hook is already here: add a line running"
-  echo "sh scripts/signoff-gate.sh to $hooks/pre-push"
+  echo "STOP. A pre-push hook is already here, and the gate is NOT"
+  echo "installed. Read 'An existing pre-push hook' in the README."
 else
   printf '#!/bin/sh\nexec sh scripts/signoff-gate.sh\n' > "$hooks/pre-push"
   chmod +x "$hooks/pre-push"
@@ -73,8 +75,29 @@ git add -- .review-skills scripts
 git commit -m "require an independent test review"
 ```
 
-Push once and read the refusal. Then add the reviews you want by
-copying more criteria and naming them in `.review-skills/required`.
+If that printed STOP, the next section finishes the job. Otherwise push
+once and read the refusal. Then add the reviews you want by copying
+more criteria and naming them in `.review-skills/required`.
+
+### An existing pre-push hook
+
+Do not append a line to it. Git sends the ref list on stdin, one reader
+spends the stream, and the gate then sees an empty list, prints
+`ok (no ref needed a review)`, and lets the push through. A hook ending
+in `exec` never reaches an appended line at all. Both leave a
+repository that reports success and gates nothing.
+
+Hold the stream and feed each reader a copy:
+
+```sh
+#!/bin/sh
+refs=$(cat)
+printf '%s\n' "$refs" | sh scripts/house-lint.sh "$@" || exit $?
+printf '%s\n' "$refs" | sh scripts/signoff-gate.sh "$@" || exit $?
+```
+
+Replace `scripts/house-lint.sh` with whatever the hook already ran.
+Then push once and read the refusal.
 
 A note lives on the machine that wrote it until someone pushes it:
 
@@ -140,15 +163,17 @@ not `.git/hooks` in a linked worktree.
 their criteria. The gate refuses when the two disagree, so dropping a
 review takes two edits and a reviewer sees both in the diff.
 
-Copying by hand leaves no record of which version a repository holds.
+Copying by hand leaves no record of which version a repository
+holds. Name the commit you copied from in the commit message.
 
 ## This repository is gated by its own reviews
 
 A change to a criterion is reviewed by the criteria it changes. The six
-reviews ran against this repository seventeen times before it was
-published, and found, among others: a gate that accepted a note
-carrying a FAIL, an empty file counting as review criteria, and a
-documented install that produced a hook git ignores.
+reviews have run against this repository nineteen times, and found,
+among others: a gate that accepted a note carrying a FAIL, an empty
+file counting as review criteria, a documented install that produced a
+hook git ignores, and a documented install that produced a hook
+reporting success while gating nothing.
 
 ## License
 

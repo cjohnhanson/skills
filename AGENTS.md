@@ -73,12 +73,19 @@ an unpublished tool of the author's, and plain hooks work as well.
 `.git/hooks` in a linked worktree:
 
     hooks=$(git rev-parse --git-path hooks)
-    printf '#!/bin/sh\nexec sh scripts/commit-gate.sh\n' > "$hooks/pre-commit"
-    printf '#!/bin/sh\nexec sh scripts/merge-gate.sh\n' > "$hooks/pre-push"
-    chmod +x "$hooks/pre-commit" "$hooks/pre-push"
+    for h in pre-commit pre-push; do
+      [ -e "$hooks/$h" ] && { echo "$h exists, compose it by hand"; continue; }
+      case $h in
+        pre-commit) g=commit-gate ;;
+        pre-push) g=merge-gate ;;
+      esac
+      printf '#!/bin/sh\nexec sh scripts/%s.sh\n' "$g" > "$hooks/$h"
+      chmod +x "$hooks/$h"
+    done
 
-Both redirects overwrite. Check for an existing hook first, and add a
-line to it rather than replacing it.
+Composing a pre-push hook by hand needs care. Git sends the ref list on
+stdin, and one reader spends it, so an appended line reads an empty list
+and passes. README.md carries the wrapper that works.
 
 Push `refs/notes/reviews` before the branch. `git push` moves a branch
 alone, and a note that arrives second is not there when the far side
