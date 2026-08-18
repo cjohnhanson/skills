@@ -210,6 +210,9 @@ Write one note holding every sign-off line:
 
     git notes --ref=reviews add -m "<the lines>" <commit-sha>
 
+One note, one write. Five separate `git notes add` calls race on one
+ref, and the loser is a sign-off nobody sees again.
+
 Push the notes ref before the branch. A gate that runs in continuous
 integration fetches notes when the run starts, so a note pushed later is
 not there to read:
@@ -218,6 +221,24 @@ not there to read:
 
 Wait for the run to pass. Then push the same sha to the branch a
 repository merges into, which is `main` in most repositories.
+
+### A rejected notes push
+
+Another session may have written a note since the last fetch. The push
+is then rejected as non-fast-forward. Never resolve that with `--force`:
+it replaces the other session's note, and the sign-off it held is gone
+with no record that it existed.
+
+Fetch the remote ref and merge:
+
+    git fetch origin +refs/notes/reviews:refs/notes/origin-reviews
+    git notes --ref=reviews merge -s cat_sort_uniq refs/notes/origin-reviews
+    git push origin refs/notes/reviews
+
+`cat_sort_uniq` concatenates both notes, sorts the lines, and drops
+duplicates. Both sign-offs survive, and a line written twice appears
+once. The default strategy stops on a conflict instead, which is safe
+and needs a hand.
 
 ## What a gate refuses
 

@@ -226,5 +226,49 @@ git push -q origin main 2>/dev/null &&
 	note "a push that moves nothing is not refused" 0 ||
 	note "a push that moves nothing is not refused" 1
 
+# Two sessions writing one notes ref collide. The loser of a --force is
+# a sign-off nobody sees again, so signoff-driver documents a merge
+# instead. These run both paths against a real remote.
+cd "$work"
+rm -rf raceA raceB race-remote.git && git init -q --bare -b main race-remote.git
+git init -q -b main raceA && cd raceA
+git config user.email t@e && git config user.name t
+git remote add origin ../race-remote.git
+echo work >app.txt && git add -- app.txt && git commit -q -m base
+sha=$(git rev-parse HEAD)
+git push -q origin main
+git notes --ref=reviews add -m "signoff[review-tests] PASS $sha ran the suite cold" HEAD
+git push -q origin refs/notes/reviews
+
+cd "$work" && git clone -q race-remote.git raceB
+cd raceB && git config user.email t@e && git config user.name t
+git fetch -q origin '+refs/notes/reviews:refs/notes/reviews'
+# B writes its own sign-off without seeing A's newer one
+cd "$work/raceA"
+git notes --ref=reviews add -f -m "signoff[review-tests] PASS $sha ran the suite cold
+signoff[review-docs] PASS $sha swept every prose surface" HEAD
+git push -q origin refs/notes/reviews
+cd "$work/raceB"
+git notes --ref=reviews add -f -m "signoff[review-code] PASS $sha read the diff and the neighbours" HEAD
+git push -q origin refs/notes/reviews 2>/dev/null &&
+	note "a diverged notes push is rejected" 1 ||
+	note "a diverged notes push is rejected" 0
+
+# The documented recovery.
+git fetch -q origin '+refs/notes/reviews:refs/notes/origin-reviews'
+git notes --ref=reviews merge -q -s cat_sort_uniq refs/notes/origin-reviews >/dev/null 2>&1
+git push -q origin refs/notes/reviews 2>/dev/null &&
+	note "the documented merge lands the notes push" 0 ||
+	note "the documented merge lands the notes push" 1
+merged=$(git notes --ref=reviews show "$sha" 2>/dev/null)
+printf '%s\n' "$merged" | grep -q 'signoff\[review-code\]' &&
+	printf '%s\n' "$merged" | grep -q 'signoff\[review-docs\]' &&
+	printf '%s\n' "$merged" | grep -q 'signoff\[review-tests\]' &&
+	note "the merge keeps every sign-off both sides wrote" 0 ||
+	note "the merge keeps every sign-off both sides wrote" 1
+[ "$(printf '%s\n' "$merged" | grep -c 'signoff\[review-tests\]')" = 1 ] &&
+	note "a line written by both sides appears once" 0 ||
+	note "a line written by both sides appears once" 1
+
 echo "gate-in-place: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
