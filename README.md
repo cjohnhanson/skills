@@ -33,22 +33,23 @@ evidence. Each sign-off starts at the start of a line.
 
 ## Use these skills
 
-From the root of the repository you want gated:
+From the root of the repository you want gated, copy the gate and the
+criteria you want, name them, and wire the hook:
 
 ```sh
-sh /path/to/skills/scripts/install.sh /path/to/skills review-tests
-git add -- .review-skills scripts
-git commit -m "require an independent test review"
+mkdir -p .review-skills scripts
+cp -r /path/to/skills/skills/review-tests .review-skills/
+cp /path/to/skills/scripts/signoff-gate.sh scripts/
+printf 'review-tests\n' > .review-skills/required
+printf '#!/bin/sh\nexec sh scripts/signoff-gate.sh\n' > .git/hooks/pre-push
+chmod +x .git/hooks/pre-push
 ```
 
-That copies the criteria into `.review-skills/`, writes the list of
-required reviews beside them, copies `scripts/signoff-gate.sh`, and
-installs it as an executable pre-push hook. A repository that already
-has a pre-push hook keeps it: the install stops and says to add one
-line to the hook instead.
+The last line matters. Without the executable bit git ignores the
+hook, prints a hint, and the push goes through unreviewed.
 
-Commit both directories. The gate reads them from the commit being
-pushed, so an edit in the working tree decides nothing.
+Commit `.review-skills/` and `scripts/`. The gate reads them from the
+commit being pushed, so an edit in the working tree decides nothing.
 
 Push once to watch it refuse. The gate needs a POSIX shell, git, and
 `mktemp`.
@@ -57,6 +58,9 @@ Push once to watch it refuse. The gate needs a POSIX shell, git, and
 `.review-skills/` holds their criteria. The gate refuses when the two
 disagree, so dropping a check takes two edits and a reviewer sees both
 in the diff.
+
+If the repository already runs a pre-push hook, add the gate's line to
+it rather than replacing it.
 
 ### Keeping copies current
 
