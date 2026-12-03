@@ -4,6 +4,9 @@
 # covered as well as the checks. A test seam would let the gate be
 # skipped, so there is none.
 set -e
+# A hook in a linked worktree runs with GIT_DIR and GIT_INDEX_FILE set.
+# Left set, every git call below acts on that repository, not the fixture.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
 here=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -24,13 +27,13 @@ cp "$here/scripts/signoff-gate.sh" scripts/
 # A copy is a directory holding a SKILL.md, and git tracks no empty
 # directory, so the fixtures write real files.
 skill_file() {
-  mkdir -p ".review-skills/$1"
-  printf -- '---\nname: %s\ndescription: d\n---\n\nbody\n' "$1" > ".review-skills/$1/SKILL.md"
+	mkdir -p ".review-skills/$1"
+	printf -- '---\nname: %s\ndescription: d\n---\n\nbody\n' "$1" >".review-skills/$1/SKILL.md"
 }
 skill_file review-tests
 skill_file review-docs
-printf 'review-tests\nreview-docs\n' > .review-skills/required
-echo hello > f.txt
+printf 'review-tests\nreview-docs\n' >.review-skills/required
+echo hello >f.txt
 git add -- f.txt .review-skills scripts
 git commit -q -m one
 SHA=$(git rev-parse HEAD)
@@ -40,54 +43,54 @@ pass=0
 fail=0
 
 note() {
-  git notes --ref=reviews remove HEAD >/dev/null 2>&1 || true
-  [ -n "$1" ] && git notes --ref=reviews add -m "$1" HEAD >/dev/null 2>&1 || true
+	git notes --ref=reviews remove HEAD >/dev/null 2>&1 || true
+	[ -n "$1" ] && git notes --ref=reviews add -m "$1" HEAD >/dev/null 2>&1 || true
 }
 
 # Run the gate exactly as git runs it: as a program, on stdin.
 gate() {
-  printf '%s\n' "$1" | sh scripts/signoff-gate.sh 2>&1
+	printf '%s\n' "$1" | sh scripts/signoff-gate.sh 2>&1
 }
 
 check() {
-  name=$1
-  want=$2
-  needle=$3
-  refs=$4
-  lib=${5:-.review-skills}
-  out=$(SIGNOFF_LIBRARY=$lib gate "$refs") && got=0 || got=1
-  if [ "$got" != "$want" ]; then
-    fail=$((fail + 1))
-    echo "  FAIL $name (exit $got, wanted $want): $out" >&2
-  elif [ -n "$needle" ] && ! printf '%s' "$out" | grep -q "$needle"; then
-    fail=$((fail + 1))
-    echo "  FAIL $name (the message does not name the cause): $out" >&2
-  else
-    pass=$((pass + 1))
-    echo "  ok   $name"
-  fi
+	name=$1
+	want=$2
+	needle=$3
+	refs=$4
+	lib=${5:-.review-skills}
+	out=$(SIGNOFF_LIBRARY=$lib gate "$refs") && got=0 || got=1
+	if [ "$got" != "$want" ]; then
+		fail=$((fail + 1))
+		echo "  FAIL $name (exit $got, wanted $want): $out" >&2
+	elif [ -n "$needle" ] && ! printf '%s' "$out" | grep -q "$needle"; then
+		fail=$((fail + 1))
+		echo "  FAIL $name (the message does not name the cause): $out" >&2
+	else
+		pass=$((pass + 1))
+		echo "  ok   $name"
+	fi
 }
 
 PUSH="refs/heads/main $SHA refs/heads/main $ZERO"
 # Assert a needle is absent. A report that names more than it enforced
 # passes a substring check, so the shorter policy needs both.
 check_absent() {
-  name=$1
-  needle=$2
-  refs=$3
-  out=$(SIGNOFF_LIBRARY=.review-skills gate "$refs" 2>&1) || true
-  if printf '%s' "$out" | grep -q "$needle"; then
-    fail=$((fail + 1))
-    echo "  FAIL $name (names $needle, which it did not enforce): $out" >&2
-  else
-    pass=$((pass + 1))
-    echo "  ok   $name"
-  fi
+	name=$1
+	needle=$2
+	refs=$3
+	out=$(SIGNOFF_LIBRARY=.review-skills gate "$refs" 2>&1) || true
+	if printf '%s' "$out" | grep -q "$needle"; then
+		fail=$((fail + 1))
+		echo "  FAIL $name (names $needle, which it did not enforce): $out" >&2
+	else
+		pass=$((pass + 1))
+		echo "  ok   $name"
+	fi
 }
 
 # A two-check note for the commit as it stands now.
 good_two() {
-  printf 'signoff[review-tests] PASS %s mutation applied, walk_up went red\nsignoff[review-docs] PASS %s swept every prose surface\n' "$SHA" "$SHA"
+	printf 'signoff[review-tests] PASS %s mutation applied, walk_up went red\nsignoff[review-docs] PASS %s swept every prose surface\n' "$SHA" "$SHA"
 }
 
 note "$(good_two)"
@@ -144,20 +147,20 @@ check "prose quoting the contract does not pass" 1 "no PASS sign-off for review-
 # the commit rather than the tree. The first case proves an
 # uncommitted edit decides nothing.
 commit_tree() {
-  git add -- .review-skills >/dev/null 2>&1 || true
-  git add -u -- .review-skills >/dev/null 2>&1 || true
-  git commit -q --amend --no-edit >/dev/null 2>&1
-  SHA=$(git rev-parse HEAD)
-  PUSH="refs/heads/main $SHA refs/heads/main $ZERO"
+	git add -- .review-skills >/dev/null 2>&1 || true
+	git add -u -- .review-skills >/dev/null 2>&1 || true
+	git commit -q --amend --no-edit >/dev/null 2>&1
+	SHA=$(git rev-parse HEAD)
+	PUSH="refs/heads/main $SHA refs/heads/main $ZERO"
 }
 one_pass() {
-  note "signoff[review-tests] PASS $SHA read it and ran it"
+	note "signoff[review-tests] PASS $SHA read it and ran it"
 }
 
 # The tree now requires one check and the commit still requires two.
 # A note signing only the tree's shorter list must not pass.
 rm -rf .review-skills/review-docs
-printf 'review-tests\n' > .review-skills/required
+printf 'review-tests\n' >.review-skills/required
 note "signoff[review-tests] PASS $SHA read it and ran it"
 check "an uncommitted policy edit decides nothing" 1 "no PASS sign-off for review-docs" "$PUSH"
 
@@ -171,7 +174,7 @@ commit_tree
 one_pass
 check "a copy nothing requires refuses" 1 "does not name it" "$PUSH"
 
-printf 'review-tests\nreview-docs\n' > .review-skills/required
+printf 'review-tests\nreview-docs\n' >.review-skills/required
 commit_tree
 one_pass
 check "a required check with no sign-off refuses" 1 "no PASS sign-off for review-docs" "$PUSH"
@@ -183,24 +186,24 @@ check "a required check with no copy refuses" 1 "holds no copy" "$PUSH"
 
 skill_file review-docs
 mkdir -p .review-skills/review-empty
-: > .review-skills/review-empty/placeholder
-printf 'review-tests\nreview-docs\nreview-empty\n' > .review-skills/required
+: >.review-skills/review-empty/placeholder
+printf 'review-tests\nreview-docs\nreview-empty\n' >.review-skills/required
 commit_tree
 one_pass
 check "a copy with no SKILL.md refuses" 1 "holds no SKILL.md" "$PUSH"
 
 rm -rf .review-skills/review-empty
-printf '   \n\n' > .review-skills/required
+printf '   \n\n' >.review-skills/required
 commit_tree
 one_pass
 check "a required file of only blank lines refuses" 1 "names no review" "$PUSH"
 
-printf '# only a comment\n' > .review-skills/required
+printf '# only a comment\n' >.review-skills/required
 commit_tree
 one_pass
 check "a required file of only comments refuses" 1 "names no review" "$PUSH"
 
-: > .review-skills/required
+: >.review-skills/required
 commit_tree
 one_pass
 check "an empty required file refuses" 1 "names no review" "$PUSH"
@@ -214,19 +217,19 @@ check "a commit with no required file refuses" 1 "holds no" "$PUSH"
 # above ends with no policy committed, so restore one first.
 skill_file review-tests
 skill_file review-docs
-printf 'review-tests\nreview-docs\n' > .review-skills/required
+printf 'review-tests\nreview-docs\n' >.review-skills/required
 commit_tree
 
 note "$(good_two)"
 NOTES_SHA=$(git rev-parse refs/notes/reviews)
 check "a notes push whose own commit carries no note is exempt" 0 "" \
-  "refs/notes/reviews $NOTES_SHA refs/notes/reviews $ZERO"
+	"refs/notes/reviews $NOTES_SHA refs/notes/reviews $ZERO"
 
 check "a ref line with no sha is skipped" 0 "" "$PUSH
 refs/heads/blank"
 
 mkdir -p .review-skills/xreview-decoy
-printf -- '---\nname: xreview-decoy\ndescription: d\n---\n\nbody\n' > .review-skills/xreview-decoy/SKILL.md
+printf -- '---\nname: xreview-decoy\ndescription: d\n---\n\nbody\n' >.review-skills/xreview-decoy/SKILL.md
 commit_tree
 note "$(good_two)"
 check "a directory merely containing review- is not a check" 0 "" "$PUSH"
@@ -261,12 +264,12 @@ git commit -q --amend --no-edit >/dev/null 2>&1
 SHA=$(git rev-parse HEAD)
 PUSH="refs/heads/main $SHA refs/heads/main $ZERO"
 
-: > .review-skills/review-docs/SKILL.md
+: >.review-skills/review-docs/SKILL.md
 commit_tree
 note "$(good_two)"
 check "an emptied SKILL.md refuses" 1 "states no criteria" "$PUSH"
 
-printf 'not frontmatter\n' > .review-skills/review-docs/SKILL.md
+printf 'not frontmatter\n' >.review-skills/review-docs/SKILL.md
 commit_tree
 note "$(good_two)"
 check "a SKILL.md that is not a skill refuses" 1 "states no criteria" "$PUSH"
@@ -288,22 +291,22 @@ check "two spaces after PASS do not inflate the evidence" 1 "no evidence worth t
 
 # A gutted criterion, an illegal name, and what the gate says it did.
 
-printf -- '---\n' > .review-skills/review-docs/SKILL.md
+printf -- '---\n' >.review-skills/review-docs/SKILL.md
 commit_tree
 note "$(good_two)"
 check "a SKILL.md of only an opening marker refuses" 1 "states no criteria" "$PUSH"
 
-printf -- '---\nname: review-docs\ndescription: d\n---\n' > .review-skills/review-docs/SKILL.md
+printf -- '---\nname: review-docs\ndescription: d\n---\n' >.review-skills/review-docs/SKILL.md
 commit_tree
 note "$(good_two)"
 check "frontmatter with no body refuses" 1 "states no criteria" "$PUSH"
 
-printf -- '---\nname: review-docs\ndescription: d\nbody with no closing marker\n' > .review-skills/review-docs/SKILL.md
+printf -- '---\nname: review-docs\ndescription: d\nbody with no closing marker\n' >.review-skills/review-docs/SKILL.md
 commit_tree
 note "$(good_two)"
 check "frontmatter never closed refuses" 1 "states no criteria" "$PUSH"
 
-printf -- '---\nname: review-docs\n---\n\nbody\n' > .review-skills/review-docs/SKILL.md
+printf -- '---\nname: review-docs\n---\n\nbody\n' >.review-skills/review-docs/SKILL.md
 commit_tree
 note "$(good_two)"
 check "frontmatter with no description refuses" 1 "states no criteria" "$PUSH"
@@ -313,39 +316,39 @@ commit_tree
 note "$(good_two)"
 check "a whole skill passes" 0 "enforced on $SHA: review-tests review-docs" "$PUSH"
 
-printf 'review-tests\nreview-docs\nreview-b.ad\n' > .review-skills/required
+printf 'review-tests\nreview-docs\nreview-b.ad\n' >.review-skills/required
 commit_tree
 note "$(good_two)"
 check "a review name holding an illegal character refuses" 1 "not a legal review name" "$PUSH"
 
-printf 'review-tests\nreview-docs\nreview-\n' > .review-skills/required
+printf 'review-tests\nreview-docs\nreview-\n' >.review-skills/required
 commit_tree
 note "$(good_two)"
 check "a name ending in a hyphen refuses" 1 "not a legal review name" "$PUSH"
 
-printf 'review-tests\nreview-docs\nusability\n' > .review-skills/required
+printf 'review-tests\nreview-docs\nusability\n' >.review-skills/required
 commit_tree
 note "$(good_two)"
 check "a name without the review prefix refuses" 1 "not a review name" "$PUSH"
 
-printf 'review-tests\nreview-docs\nreview-*\n' > .review-skills/required
+printf 'review-tests\nreview-docs\nreview-*\n' >.review-skills/required
 commit_tree
 note "$(good_two)"
 check "a name holding a glob refuses" 1 "not a legal review name" "$PUSH"
 
-printf 'review-tests\nreview-docs\n' > .review-skills/required
+printf 'review-tests\nreview-docs\n' >.review-skills/required
 commit_tree
 note "$(good_two)"
 check "the gate names what it enforced" 0 "enforced on $SHA: review-tests review-docs" "$PUSH"
 
 # The parser's remaining conditions, and a push carrying two refs.
 
-printf -- 'prose first\nname: review-docs\ndescription: d\n---\n\nbody\n' > .review-skills/review-docs/SKILL.md
+printf -- 'prose first\nname: review-docs\ndescription: d\n---\n\nbody\n' >.review-skills/review-docs/SKILL.md
 commit_tree
 note "$(good_two)"
 check "a SKILL.md not opening with the marker refuses" 1 "states no criteria" "$PUSH"
 
-printf -- '---\ndescription: d\n---\n\nbody\n' > .review-skills/review-docs/SKILL.md
+printf -- '---\ndescription: d\n---\n\nbody\n' >.review-skills/review-docs/SKILL.md
 commit_tree
 note "$(good_two)"
 check "frontmatter with no name refuses" 1 "states no criteria" "$PUSH"
@@ -359,7 +362,7 @@ MAIN_SHA=$SHA
 # two. Two refs sharing one commit and one policy print identical
 # lines, so a report naming only the last ref would still match.
 git checkout -q -b topic
-printf 'review-tests\n' > .review-skills/required
+printf 'review-tests\n' >.review-skills/required
 rm -rf .review-skills/review-docs
 git add -- .review-skills >/dev/null 2>&1
 git add -u -- .review-skills >/dev/null 2>&1
@@ -408,7 +411,7 @@ check "a FAIL outside a sign-off line does not refuse" 0 "signoff-gate: ok" "$PU
 
 # A body of only whitespace is no criteria.
 
-printf -- '---\nname: review-docs\ndescription: d\n---\n\n   \n\t\n' > .review-skills/review-docs/SKILL.md
+printf -- '---\nname: review-docs\ndescription: d\n---\n\n   \n\t\n' >.review-skills/review-docs/SKILL.md
 commit_tree
 note "$(good_two)"
 check "a body of only whitespace refuses" 1 "states no criteria" "$PUSH"
@@ -418,12 +421,12 @@ commit_tree
 note "$(good_two)"
 check "a whole skill passes again" 0 "" "$PUSH"
 
-printf 'review-tests\nreview--odd\n' > .review-skills/required
+printf 'review-tests\nreview--odd\n' >.review-skills/required
 commit_tree
 note "$(good_two)"
 check "a name with two hyphens refuses" 1 "not a legal review name" "$PUSH"
 
-printf 'review-tests\nreview-docs\n' > .review-skills/required
+printf 'review-tests\nreview-docs\n' >.review-skills/required
 commit_tree
 note "$(good_two)"
 check "the policy is legal again" 0 "" "$PUSH"
@@ -432,12 +435,12 @@ check "the policy is legal again" 0 "" "$PUSH"
 # regression covers. Two parsers read the same shape, and testing one
 # proved nothing about the other.
 
-printf -- '---\ndescription: d\n---\n\nname: review-docs\n\nbody\n' > .review-skills/review-docs/SKILL.md
+printf -- '---\ndescription: d\n---\n\nname: review-docs\n\nbody\n' >.review-skills/review-docs/SKILL.md
 commit_tree
 note "$(good_two)"
 check "a name below the closing marker is not frontmatter" 1 "states no criteria" "$PUSH"
 
-printf -- '---\nname: review-docs\n---\n\ndescription: d\n\nbody\n' > .review-skills/review-docs/SKILL.md
+printf -- '---\nname: review-docs\n---\n\ndescription: d\n\nbody\n' >.review-skills/review-docs/SKILL.md
 commit_tree
 note "$(good_two)"
 check "a description below the closing marker is not frontmatter" 1 "states no criteria" "$PUSH"
@@ -450,25 +453,25 @@ check "a whole skill passes after the parser cases" 0 "" "$PUSH"
 # A policy line holding a glob must not expand against the tree. The
 # directories below are what it would match.
 mkdir -p review-tests review-docs
-printf 'review-tests\nreview-docs\nreview-*\n' > .review-skills/required
+printf 'review-tests\nreview-docs\nreview-*\n' >.review-skills/required
 commit_tree
 note "$(good_two)"
 check "a glob does not expand against the working tree" 1 "not a legal review name" "$PUSH"
 rm -rf review-tests review-docs
 
-printf 'review-tests\nreview-docs\n' > .review-skills/required
+printf 'review-tests\nreview-docs\n' >.review-skills/required
 commit_tree
 note "$(good_two)"
 check "the policy is legal after the glob case" 0 "" "$PUSH"
 
 # A required name that is a prefix of another must not be satisfied by
 # it. Whole-line matching is the only thing that separates them.
-printf 'review-tests\nreview-docs\nreview-test\n' > .review-skills/required
+printf 'review-tests\nreview-docs\nreview-test\n' >.review-skills/required
 commit_tree
 note "$(good_two)"
 check "a prefix name is not satisfied by a longer copy" 1 "review-test is required" "$PUSH"
 
-printf 'review-tests\nreview-docs\n' > .review-skills/required
+printf 'review-tests\nreview-docs\n' >.review-skills/required
 commit_tree
 note "$(good_two)"
 check "the policy is legal after the prefix case" 0 "" "$PUSH"
@@ -476,7 +479,7 @@ check "the policy is legal after the prefix case" 0 "" "$PUSH"
 # A copy whose name is a strict prefix of a required name is required
 # by nothing, and whole-line matching is what separates them.
 skill_file review-test
-printf 'review-tests\nreview-docs\n' > .review-skills/required
+printf 'review-tests\nreview-docs\n' >.review-skills/required
 commit_tree
 note "$(good_two)"
 check "a prefix copy is not covered by a longer requirement" 1 "holds review-test and" "$PUSH"
