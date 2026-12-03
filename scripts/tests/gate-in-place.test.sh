@@ -8,6 +8,9 @@
 # bit is what this exists to catch, because git ignores a hook without
 # it and prints only a hint.
 set -e
+# A hook in a linked worktree runs with GIT_DIR and GIT_INDEX_FILE set.
+# Left set, every git call below acts on that repository, not the fixture.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
 here=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
