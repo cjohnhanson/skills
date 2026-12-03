@@ -1,0 +1,5 @@
+signoff[review-tests] PASS 46601fb ran both changed test scripts (17 and 71 passing), removed the new unset line and re-ran under a hook-style GIT_DIR, and the fixture then re-initialized the decoy repo
+signoff[review-docs] PASS 46601fb read the skill and the full diff, grep-checked for leftover removed text, and ran both test scripts (71 and 17 passed)
+signoff[review-code] PASS 46601fb ran both changed test scripts with GIT_DIR and GIT_INDEX_FILE exported (17/0, 71/0) and read the signoff-driver diff against the old text
+signoff[review-deps] PASS 46601fb not applicable: searched depth 2 for Cargo.toml, package.json, pyproject.toml, requirements.txt, *.lock, flake.nix and found none; the diff adds no dependency or external program
+signoff[review-usability] PASS 46601fb ran both changed test scripts normally and with GIT_DIR and GIT_INDEX_FILE at bad paths, and read the signoff-driver diff for term and rule consistency
