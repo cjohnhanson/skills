@@ -118,11 +118,6 @@ find blocking defects in a whole repository always finds some, so
 "repeat until clean" has no exit. And each fix is a new commit needing a
 new sign-off, so every round costs a full set of reviews.
 
-Caught 2026-08-18, in this repository. "Reviewed and signed off" was
-read as "repeat until clean". The loop ran twenty-two times over two
-days. Rounds nineteen through twenty-two each found a defect that the
-round before had introduced.
-
 ## Severity
 
 Two bands, because two is what the verdict needs.
@@ -135,16 +130,14 @@ Two bands, because two is what the verdict needs.
 Each review skill states which band each criterion carries, and where the
 line falls when a criterion can produce either.
 
-A third band was tried and removed. Two names that both produce FAIL teach
-a reviewer to argue about the label instead of the finding. No gate can
-act on the difference.
-
-A deeper skill usually grades in three or four bands. Map its bands to
-these two rather than adopting them:
+There is no third band. Two names that both produce FAIL teach a reviewer
+to argue about the label instead of the finding, and no gate can act on
+the difference.
 
 A deeper skill is one a review skill names under its own Method section:
-`code-review-eval`, `qa-cli`, `testing-strategy`, and the rest. Map its
-bands like this, whether it carries three or four:
+`code-review-eval`, `qa-cli`, `testing-strategy`, and the rest. It
+usually grades in three or four bands. Map its bands to these two rather
+than adopting them:
 
 - Its top band — blocker, blocking, blocks shipping — is **blocking**.
 - Its lowest band — note, suggestion, cosmetic — is **minor**.
@@ -157,13 +150,13 @@ bands like this, whether it carries three or four:
   `qa-cli`'s Missing, carries no band. Grade the finding itself by the
   question above.
 
-Reach, not audience. An earlier form of this rule asked whether "a user"
-meets the defect, and this set has two users: a person and a calling
-program. A reliability defect reached a program on every run and a person
-once a month, and the rule gave two answers.
+Reach, not audience. This set has two users, a person and a calling
+program, and one defect can reach a program on every run and a person
+once a month. Asking whether "a user" meets it gives two answers; asking
+whether it reaches outside the source file gives one.
 
-Map, and do not import. Three bands here would restore the argument about
-labels that two bands removed. Where a review skill says a deeper skill's
+Map, and do not import. A third band here brings back the argument about
+labels. Where a review skill says a deeper skill's
 rule wins, this mapping is what winning means.
 
 ## When a check does not apply
